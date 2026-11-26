@@ -22,7 +22,7 @@ vortrag:
 #   brand/dark.yml   → dunkel, ohne Logo (Handout bleibt weiß)
 # Logo, Farben, Schrift und die matplotlib-Grafiken passen sich an.
 # ------------------------------------------------------------------
-brand: brand/htl.yml
+brand: brand/hak.yml
 
 # Browser-Tab-Titel übernimmt den Titel von oben
 pagetitle: *titel
