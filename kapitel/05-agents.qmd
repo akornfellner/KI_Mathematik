@@ -2,11 +2,12 @@
 
 ## Vom Chatbot zum Agenten
 
-Drei Stufen der KI-Nutzung:
+Vier Stufen der KI-Nutzung:
 
 1. **Chatten** – Frage stellen, Antwort kopieren
 2. **Konfigurieren** – eigene Assistenten, Projekte, Custom GPTs
 3. **Delegieren** – ein Agent erledigt eine ganze Aufgabe selbstständig
+4. **Im Hintergrund** – ein Agent läuft dauerhaft und meldet sich von selbst
 
 ::: {.callout-note}
 ## Definition
@@ -29,20 +30,21 @@ grafiken.agent_schleife();
 Ein Agent durchläuft immer wieder denselben Zyklus: Er versteht den Auftrag, sammelt Kontext (liest Dateien, sucht im Web), plant, handelt und prüft das Ergebnis. Fällt die Prüfung negativ aus – etwa weil ein LaTeX-Dokument nicht kompiliert oder eine Lösung nicht stimmt – beginnt die Schleife von vorne. Der Mensch gibt das Ziel vor und kontrolliert am Ende das Ergebnis.
 :::
 
-## Werkzeuge (Stand Herbst 2026)
+## Werkzeuge (Stand Dezember 2026)
 
-| Werkzeug | Anbieter | Wo? | Für wen? |
+| Werkzeug | Anbieter | Wo? | Wofür? |
 |----------|----------|-----|----------|
 | **Claude Code** | Anthropic | Terminal, VS Code, Desktop-App, Web | Code, LaTeX, Quarto |
 | **Claude Cowork** | Anthropic | Claude Desktop-App | Dokumente, Ordner, Büroarbeit |
-| **Codex** | OpenAI | Terminal (CLI), IDE, ChatGPT-App, Web | Code, LaTeX, Quarto |
-| **ChatGPT Agent** | OpenAI | ChatGPT (Browser) | Web-Recherche, einfache Abläufe |
+| **Codex** | OpenAI | Terminal, IDE, ChatGPT Desktop-App, Web | Code, LaTeX, Quarto |
+| **ChatGPT Work** | OpenAI | ChatGPT (Desktop-App, Web) | Dokumente, Tabellen, Präsentationen |
+| **ChatGPT Dots** | OpenAI | ChatGPT (Web, App) | Assistent im Hintergrund |
 | Weitere | Google, GitHub, … | Gemini CLI, Copilot, Cursor | Code |
 
 : {tbl-colwidths="[22,16,34,28]"}
 
 ::: notes
-Die Werkzeuge entwickeln sich sehr schnell – was hier steht, ist eine Momentaufnahme. Für Lehrkräfte besonders interessant sind Claude Code und Codex, weil beide direkt in einem Ordner mit Unterrichtsmaterialien arbeiten und Textformate wie LaTeX, Markdown, Quarto oder Python beherrschen. Wer lieber ohne Terminal arbeitet, findet mit Claude Cowork bzw. der Codex-App in ChatGPT grafische Oberflächen mit ähnlichen Fähigkeiten. Alle genannten Werkzeuge setzen in der Regel ein kostenpflichtiges Abo voraus.
+Die Werkzeuge entwickeln sich sehr schnell – was hier steht, ist eine Momentaufnahme. Für Lehrkräfte besonders interessant sind Claude Code und Codex, weil beide direkt in einem Ordner mit Unterrichtsmaterialien arbeiten und Textformate wie LaTeX, Markdown, Quarto oder Python beherrschen. Wer lieber ohne Terminal arbeitet, findet mit Claude Cowork bzw. ChatGPT Work grafische Oberflächen mit ähnlichen Fähigkeiten; seit Sommer 2026 ist Codex außerdem in die ChatGPT-Desktop-App integriert. Der frühere „ChatGPT Agent“ wurde von OpenAI eingestellt und durch ChatGPT Work ersetzt. ChatGPT Dots ist ein Agent anderer Art, der dauerhaft im Hintergrund läuft – dazu später mehr. Alle genannten Werkzeuge setzen in der Regel ein kostenpflichtiges Abo voraus.
 :::
 
 ## Warum für Mathe-Lehrkräfte?
@@ -208,6 +210,60 @@ Agenten haben Zugriff auf den eigenen Computer – das macht sie mächtig, aber 
 Früher hat man für solche Aufgaben RAG-Funktionen oder Custom GPTs verwendet. Ein Agent arbeitet einfach mit den Dateien im Projektordner: Legt man alte Prüfungen, Schulbuchkapitel oder eigene Vorlagen hinein, kann er sich daran orientieren. Gerade das Erstellen von Parallelgruppen mit „schönen“ Zahlen ist eine Stärke: Der Agent kann per Code prüfen, dass alle Ergebnisse ganzzahlig oder sinnvoll gerundet sind.
 :::
 
+## Agenten im Hintergrund
+
+- Bisher: Agent arbeitet, **wenn ich ihn beauftrage**
+- Neu: Agent läuft **dauerhaft** in der Cloud
+  - erledigt Aufgaben **nach Zeitplan** (täglich, wöchentlich)
+  - hat ein eigenes **Gedächtnis**
+  - ist mit **Mail, Kalender, Cloud-Speicher** verbunden
+  - **meldet sich von selbst**, wenn es etwas Wichtiges gibt
+- Erreichbar über Browser und Smartphone-App
+
+::: notes
+Die Agenten aus den vorigen Folien arbeiten, solange man vor dem Computer sitzt und ihnen eine Aufgabe gibt. Die nächste Stufe sind persönliche Assistenten, die rund um die Uhr laufen: Man gibt ihnen wiederkehrende Aufträge, sie recherchieren im Hintergrund, merken sich Zusammenhänge und melden sich, wenn eine Aufgabe erledigt ist oder eine Entscheidung ansteht. Das bekannteste Beispiel ist seit Dezember 2026 auch in Österreich verfügbar: ChatGPT Dots, enthalten ab ChatGPT Plus. Ein Dot hat einen eigenen Cloud-Computer mit Browser, kann mit Google-, Microsoft- oder iCloud-Mail und -Kalender sowie Google Drive verbunden werden und auch Aufgaben an Codex weitergeben. Was er selbstständig darf, legt man in eigenen Anweisungen fest – etwa „Entwürfe ja, aber nie ohne meine Freigabe senden“.
+:::
+
+## Ideen für Mathe-Lehrkräfte
+
+- **Wöchentliche Recherche**: Neues zu SRDP, Aufgabenpool, Erlässen, Fortbildungen
+- **Wochenvorschau** am Sonntag: Termine, Schularbeiten, Korrektur-Fristen
+- **Materialsammlung** laufend ergänzen, z. B. „Anwendungen der Exponentialfunktion in der Technik“
+- **Unterwegs beauftragen**: Arbeitsblatt per Handy bestellen, ein Coding-Agent setzt es um
+- **Entwürfe** für E-Mails und Elternbriefe – senden nur nach Freigabe
+
+::: notes
+Der große Vorteil gegenüber den Agenten von vorhin ist der geringe Aufwand: keine Installation, kein Terminal, kein Projektordner. Man beschreibt einmal in normaler Sprache, was regelmäßig passieren soll, und bekommt die Ergebnisse dann in der App. Besonders praktisch sind wiederkehrende Recherchen: Statt selbst regelmäßig die Seiten des Ministeriums, der SRDP oder der Pädagogischen Hochschule zu durchsuchen, bekommt man eine Zusammenfassung der Neuigkeiten. Mit „Unterwegs beauftragen“ schließt sich der Kreis zu den Coding-Agenten: Ein Dot kann eine Aufgabe an Codex weitergeben, das das Arbeitsblatt im Projektordner erstellt.
+:::
+
+## Selbst betreiben oder nutzen?
+
+| | **Selbst betrieben** | **Gehostet** |
+|---|---|---|
+| Beispiele | Hermes Agent, OpenClaw | ChatGPT Dots |
+| Einrichtung | eigener Server, Updates, Absicherung | wenige Minuten im Browser |
+| Kontrolle | Modell, Werkzeuge, Kanäle frei wählbar | an den Anbieter gebunden |
+| Daten | bleiben (großteils) bei mir | liegen beim Anbieter |
+| Kosten | Server + API-Kosten | Abo (ab Plus), Tageslimit |
+
+: {tbl-colwidths="[18,41,41]"}
+
+::: notes
+Ich betreibe selbst seit einiger Zeit einen Hermes Agent auf einem eigenen Server. Das ist sehr flexibel – man kann das Sprachmodell wählen, eigene Werkzeuge anbinden und den Agenten über verschiedene Kanäle erreichen. Dafür muss man sich aber um Server, Updates und vor allem um die Sicherheit kümmern: Ein Agent mit Zugriff auf Mail und Dateien ist ein lohnendes Angriffsziel. Für die meisten Lehrkräfte ist das zu aufwendig. Gehostete Angebote wie ChatGPT Dots liefern einen großen Teil der Vorteile ohne diesen Aufwand – zum Preis, dass man an einen Anbieter gebunden ist und die Daten dort liegen. Die Angebote anderer Anbieter entwickeln sich in dieselbe Richtung.
+:::
+
+## Risiken bei Hintergrund-Agenten
+
+- Zugriff auf Mail und Kalender = Zugriff auf **alles darin**
+- Eingehende Mails und Webseiten können versteckte Anweisungen enthalten (**Prompt Injection**)
+- **Keine Dienst- und Schülerdaten**: Dienst-Mail, Noten und Namen nicht verbinden
+- Freigaben festlegen: *„Entwürfe ja, senden nur nach Bestätigung“*
+- Gedächtnis bleibt, auch wenn man eine Verbindung wieder trennt
+
+::: notes
+Ein Hintergrund-Agent liest proaktiv in den verbundenen Diensten mit. Er sieht also nicht nur die Mail, um die man ihn bittet, sondern potenziell alle. Eine präparierte Mail könnte versuchen, ihn zu unerwünschten Aktionen zu verleiten. Deshalb gilt: nur private Konten verbinden, die keine personenbezogenen Daten von Schülerinnen und Schülern enthalten, und Aktionen nach außen – Mails senden, Termine zusagen – immer bestätigen lassen. Laut OpenAI bleiben Informationen, die der Dot bereits gesammelt hat, gespeichert, auch wenn man eine App wieder trennt; erst das Löschen des Dots entfernt sein Gedächtnis.
+:::
+
 ## Grenzen und didaktische Fragen
 
 - Agenten kosten Geld (Abo) und verbrauchen viele Tokens
@@ -236,7 +292,7 @@ Agenten sparen viel Zeit bei der Materialerstellung – die Zeit sollte in das i
 
 ::: {.content-visible when-format="revealjs"}
 ::: zentriert
-Arbeitsblatt mit einem Agenten erstellen
+Ein Hintergrund-Agent bei der Arbeit
 :::
 :::
 
@@ -245,5 +301,7 @@ Arbeitsblatt mit einem Agenten erstellen
 - Anthropic: [Best Practices for Claude Code](https://code.claude.com/docs/en/best-practices)
 - OpenAI: [Codex Best Practices](https://learn.chatgpt.com/guides/best-practices)
 - Agent Skills: [agentskills.io](https://agentskills.io)
+- OpenAI: [Getting started with your dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)
+- OpenAI: [Bringing dots to more people in ChatGPT](https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/)
 - M. Flick: [KI-Agenten in Schule und Unterricht](https://www.manuelflick.de/blog/ki-agenten-schule)
 - M. Maguire: [AI Agents Take Over Lesson Prep](https://www.teachmaths.org/20260822-claude-code/)

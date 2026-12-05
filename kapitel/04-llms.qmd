@@ -22,13 +22,9 @@ LLMs werden trainiert, das **nächste Wort** (genauer: den nächsten Token) in e
 
 ::: notes
 So einfach die Aufgabe klingt: Um das nächste Wort gut vorhersagen zu können, muss das Modell Grammatik, Fakten und Zusammenhänge „lernen“. Eine Antwort von ChatGPT entsteht, indem das Modell Token für Token das jeweils nächste Stück Text erzeugt und an die Eingabe anhängt.
+
+Die Idee ist nicht neu: Auch die Wortvorschläge am Smartphone sagen das nächste Wort voraus. Tippt man immer den ersten Vorschlag an, entstehen Sätze wie „Ich bin in einer Gruppe mit den anderen Kindern, die sich um mich gekümmert hat …“ – jedes Wortpaar passt, aber der Satz als Ganzes ergibt keinen Sinn. Solche Modelle sehen nur die letzten paar Wörter. LLMs dagegen berücksichtigen den gesamten bisherigen Text – möglich wird das durch die Transformer-Architektur.
 :::
-
-## Frühere Textvervollständiger
-
-- Beispiel Smartphone: Ich – bin – in – einer – Gruppe – mit – den – anderen – Kindern – die – sich – um – mich – gekümmert – hat – …
-- Problem: Kontext wird nicht gut erfasst, lange Abhängigkeiten schwer zu lernen
-- LLMs können längere Kontexte besser verstehen und nutzen
 
 ## Was ist ein Transformer?
 
@@ -52,13 +48,63 @@ Stell dir vor, du liest einen Satz und möchtest verstehen, worauf sich ein best
 Im Satz *„Das ist mein Lieblingslied von Queen.“* muss das Modell verstehen, dass *„Queen“* sich auf die Band bezieht, nicht auf eine Königin.
 
 ::: notes
-Mathematisch berechnet Attention für jedes Wortpaar über Skalarprodukte, wie stark die beiden Wörter zusammengehören. Hier „achtet“ das Wort „Queen“ stark auf „Lieblingslied“ – dadurch verschiebt sich sein Vektor in Richtung „Band“ statt „Königin“.
+Das Wort „Queen“ hat zunächst einen Embedding-Vektor, der irgendwo zwischen „Königin“ und „Band“ liegt. Durch Attention „achtet“ es stark auf „Lieblingslied“ – dadurch verschiebt sich sein Vektor in Richtung „Band“. Wie das mathematisch funktioniert, zeigen die nächsten Folien.
 :::
 
-## Parallel statt nacheinander
+## Query, Key und Value
 
-- Frühere Modelle (RNNs, LSTMs) mussten Wörter **nacheinander** verarbeiten.
-- Transformer können viele Wörter **parallel** betrachten → viel schneller & effizienter.
+Jedes Wort (genauer: sein Embedding-Vektor $\vec x$) wird mit drei gelernten Matrizen multipliziert:
+
+| Vektor | Berechnung | Bedeutung |
+|--------|------------|-----------|
+| **Query** | $\vec q = W_Q \cdot \vec x$ | „Wonach suche ich?“ |
+| **Key** | $\vec k = W_K \cdot \vec x$ | „Was biete ich an?“ |
+| **Value** | $\vec v = W_V \cdot \vec x$ | „Was gebe ich weiter?“ |
+
+: {tbl-colwidths="[20,35,45]"}
+
+::: notes
+Man kann sich das wie eine Bibliothekssuche vorstellen: Die Query ist die Suchanfrage, die Keys sind die Schlagworte auf den Buchrücken, und die Values sind die Inhalte der Bücher. Das Wort „Queen“ stellt sinngemäß die Frage „Gibt es in meiner Umgebung Hinweise, welche Queen gemeint ist?“ – und der Key von „Lieblingslied“ passt gut dazu. Die Matrizen $W_Q$, $W_K$ und $W_V$ sind ganz normale Gewichtsmatrizen wie in Kapitel 2 und werden beim Training gelernt.
+:::
+
+## Attention Schritt für Schritt
+
+1. **Passt das?** Skalarprodukt $\vec q_i \cdot \vec k_j$ für jedes Wortpaar – wie bei der Kosinus-Ähnlichkeit
+2. **Skalieren:** durch $\sqrt{d}$ teilen ($d$ = Dimension der Vektoren)
+3. **Gewichte:** Softmax macht daraus Wahrscheinlichkeiten, die sich auf 1 summieren
+4. **Mischen:** neuer Vektor = gewichteter Mittelwert der Values
+
+$$
+\text{Attention}(Q,K,V) = \text{softmax}\left(\frac{Q\cdot K^T}{\sqrt{d}}\right)\cdot V
+$$
+
+::: notes
+In der Formel stehen die Queries, Keys und Values aller Wörter als Zeilen in den Matrizen $Q$, $K$ und $V$. Das Produkt $Q\cdot K^T$ enthält damit auf einen Schlag alle Skalarprodukte $\vec q_i \cdot \vec k_j$ – eine einzige Matrizenmultiplikation, die eine GPU sehr schnell berechnet. Die Division durch $\sqrt{d}$ verhindert, dass die Skalarprodukte bei hochdimensionalen Vektoren zu groß werden; sonst würde die Softmax-Funktion fast alles Gewicht auf ein einziges Wort legen – das ist derselbe Effekt wie eine sehr niedrige Temperatur. Die Softmax-Funktion wird zeilenweise angewendet, jede Zeile enthält also die Gewichte für ein Wort.
+
+Eine Frage bleibt: Skalarprodukte hängen nicht von der Reihenfolge ab – „Hund beißt Mann“ und „Mann beißt Hund“ würden gleich behandelt. Deshalb wird zu jedem Embedding ein Positionsvektor addiert. Im ursprünglichen Transformer bestehen diese Vektoren aus Sinus- und Kosinusschwingungen verschiedener Frequenzen – eine schöne Anwendung der Winkelfunktionen.
+:::
+
+## Attention-Gewichte {.slide-only}
+
+```{python}
+#| fig-align: center
+#| out-width: 55%
+grafiken.attention();
+```
+
+::: notes
+Die Grafik zeigt die Gewichte nach der Softmax-Funktion (vereinfachte Beispielwerte). Jede Zeile summiert sich auf 1. In der letzten Zeile sieht man: Der neue Vektor für „Queen“ besteht zu 63 % aus dem Value von „Lieblingslied“. Die obere rechte Hälfte ist leer, weil ein GPT-Modell beim Erzeugen von Text nur auf die bereits geschriebenen Wörter zurückblicken kann. Ein echtes Modell hat viele solcher Attention-Blöcke parallel („Multi-Head Attention“) und Dutzende davon hintereinander.
+:::
+
+## Alles schon bekannt
+
+::: {.callout-tip}
+## Die Bausteine kennen wir aus dem Unterricht
+- **Matrizenmultiplikation**: Query, Key, Value (Kapitel 2)
+- **Skalarprodukt**: Ähnlichkeit von Vektoren (Kapitel 3)
+- **Softmax mit Exponentialfunktion**: Gewichte (wie bei der Temperatur)
+- **Gewichteter Mittelwert**: Stochastik
+:::
 
 ## Warum Transformer so erfolgreich sind
 
@@ -66,6 +112,10 @@ Mathematisch berechnet Attention für jedes Wortpaar über Skalarprodukte, wie s
 - **Skalierbar** (funktioniert gut mit riesigen Datenmengen und großen Modellen)
 - **Parallelisierbar** → viel schneller trainierbar
 - **Flexibel**: für Texte, Bilder, Audio, Code usw.
+
+::: notes
+Frühere Sprachmodelle (RNNs, LSTMs) mussten die Wörter eines Textes nacheinander verarbeiten – Wort 100 konnte erst berechnet werden, wenn Wort 99 fertig war. Ein Transformer berechnet die Attention für alle Wörter gleichzeitig mit wenigen großen Matrizenmultiplikationen. Erst dadurch wurde es möglich, Modelle mit Milliarden Parametern auf riesigen Textmengen zu trainieren.
+:::
 
 ## Training von LLMs
 
@@ -156,6 +206,33 @@ Quelle: <https://platform.openai.com/tokenizer>
 
 ::: notes
 Als Faustregel entspricht ein Token im Englischen etwa drei Viertel eines Wortes, im Deutschen sind es wegen der langen Wörter meist etwas mehr Tokens pro Wort. Abgerechnet wird bei KI-Diensten nach Tokens, und auch das „Kontextfenster“ eines Modells wird in Tokens gemessen – das wird bei den Agenten noch wichtig.
+:::
+
+## Können LLMs rechnen?
+
+- Klassische LLMs machten Fehler bei Rechnungen wie $4738 \cdot 9216$
+  - Zahlen werden in **Tokens** zerlegt, z. B. „473“ + „8“
+  - das Modell **rät die wahrscheinlichsten Ziffern**, statt zu rechnen
+- Heutige Modelle:
+  - **Reasoning**: „denken“ vor der Antwort in langen Lösungswegen
+  - **Werkzeuge**: rechnen mit Python, statt zu raten
+
+::: notes
+Ein Sprachmodell hat keinen eingebauten Taschenrechner. Bei einer Multiplikation erzeugt es die Ergebnisziffern genauso wie Wörter – als wahrscheinlichste Fortsetzung. Bei kleinen Zahlen klappt das, weil solche Rechnungen in den Trainingsdaten oft vorkommen, bei großen Zahlen wird es zum Raten. Zwei Entwicklungen haben das verändert: Reasoning-Modelle erzeugen vor der eigentlichen Antwort einen langen internen Lösungsweg und rechnen damit wie Schülerinnen und Schüler schriftlich Schritt für Schritt. Und Chatbots wie Agenten können Python-Code schreiben und ausführen – dann rechnet der Computer, nicht das Sprachmodell.
+:::
+
+## Mathematik auf Spitzenniveau
+
+- **Juli 2025**: Modelle von OpenAI und Google DeepMind erreichen **Goldmedaillen-Niveau** bei der Internationalen Mathematik-Olympiade (35 von 42 Punkten)
+- **2026**: KI-Systeme lösen erste **offene Erdős-Probleme**, Beweise teils formal in Lean überprüft
+
+::: {.callout-warning}
+## Trotzdem
+Auch starke Modelle machen Fehler – manchmal gerade bei einfachen Aufgaben. Lösungen bleiben prüfpflichtig, am besten **per Code nachrechnen** lassen.
+:::
+
+::: notes
+Bei der IMO 2025 lösten ein experimentelles Modell von OpenAI und Gemini Deep Think von Google DeepMind fünf der sechs Aufgaben und schrieben die Beweise in natürlicher Sprache – innerhalb der regulären Prüfungszeit. Seit Anfang 2026 haben KI-Systeme außerdem einige offene Probleme aus der Sammlung von Paul Erdős gelöst; Fachleute ordnen die meisten davon allerdings als eher „leichtere“ offene Probleme ein, und einige stellten sich als bereits in der Literatur gelöst heraus. Lean ist ein Beweisassistent: Ein Programm, das jeden Schritt eines Beweises maschinell überprüft. Für den Unterricht heißt das: Schülerinnen und Schüler haben ein Werkzeug in der Tasche, das praktisch jede Schul- und Maturaaufgabe lösen kann.
 :::
 
 ## Verschiedene LLMs ausprobieren

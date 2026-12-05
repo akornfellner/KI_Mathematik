@@ -193,3 +193,59 @@ def agent_schleife():
     ax.set_aspect("equal")
     ax.axis("off")
     return fig
+
+
+def attention():
+    """Attention-Gewichte (vereinfachte Beispielwerte) für „Das ist mein Lieblingslied von Queen.“
+
+    Jede Zeile zeigt, wie stark ein Wort auf die vorigen Wörter „achtet“ (Softmax über die Zeile).
+    Wie in GPT-Modellen sieht jedes Wort nur sich selbst und die Wörter davor.
+    """
+    from matplotlib.colors import LinearSegmentedColormap
+
+    woerter = ["Das", "ist", "mein", "Lieblings-\nlied", "von", "Queen"]
+    n = len(woerter)
+    # Bewertungen q_i · k_j (ausgedacht, aber plausibel); Softmax macht daraus Gewichte
+    scores = np.array(
+        [
+            [2.0, 0, 0, 0, 0, 0],
+            [1.2, 1.5, 0, 0, 0, 0],
+            [0.3, 0.8, 1.6, 0, 0, 0],
+            [0.2, 0.4, 1.8, 1.5, 0, 0],
+            [0.1, 0.2, 0.4, 1.9, 1.0, 0],
+            [0.0, 0.2, 0.6, 3.0, 1.2, 1.5],
+        ]
+    )
+    maske = np.tril(np.ones((n, n), dtype=bool))
+    z = np.where(maske, scores, -np.inf)
+    gewichte = np.exp(z - z.max(axis=1, keepdims=True))
+    gewichte /= gewichte.sum(axis=1, keepdims=True)
+
+    cmap = LinearSegmentedColormap.from_list("attention", [HELLGRAU, PRIMAER])
+    fig, ax = plt.subplots(figsize=(7.6, 5.6))
+    werte = np.ma.masked_where(~maske, gewichte)
+    ax.imshow(werte, cmap=cmap, vmin=0, vmax=1)
+
+    for i in range(n):
+        for j in range(i + 1):
+            g = gewichte[i, j]
+            farbe = "white" if g > 0.45 else TEXT
+            ax.text(j, i, f"{g:.2f}".replace(".", ","), ha="center", va="center", fontsize=11, color=farbe)
+
+    # Zeile „Queen“ hervorheben
+    ax.add_patch(
+        FancyBboxPatch(
+            (-0.5, n - 1.5), n, 1, boxstyle="square,pad=0", fill=False, edgecolor=SEKUNDAER, linewidth=2.5
+        )
+    )
+
+    ax.set_xticks(range(n), woerter, fontsize=11)
+    ax.set_yticks(range(n), [w.replace("-\n", "") for w in woerter], fontsize=11)
+    ax.xaxis.tick_top()
+    ax.set_xlabel("… achtet auf dieses Wort (Key)", labelpad=10)
+    ax.xaxis.set_label_position("top")
+    ax.set_ylabel("Dieses Wort (Query) …")
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    return fig
