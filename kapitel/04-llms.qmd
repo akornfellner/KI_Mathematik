@@ -107,11 +107,31 @@ Jedes Wort (genauer: sein Embedding-Vektor $\vec x$) wird mit drei gelernten Mat
 Man kann sich das wie eine Bibliothekssuche vorstellen: Die Query ist die Suchanfrage, die Keys sind die Schlagworte auf den Buchrücken, und die Values sind die Inhalte der Bücher. Das Wort „Queen“ stellt sinngemäß die Frage „Gibt es in meiner Umgebung Hinweise, welche Queen gemeint ist?“ – und der Key von „Lieblingslied“ passt gut dazu. Die Matrizen $W_Q$, $W_K$ und $W_V$ sind ganz normale Gewichtsmatrizen wie in Kapitel 2 und werden beim Training gelernt.
 :::
 
+## Softmax
+
+Macht aus beliebigen Bewertungen $z_1, \ldots, z_n$ Wahrscheinlichkeiten:
+
+$$
+p_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
+
+- $e^{z}$ ist immer positiv → alle $p_i > 0$
+- durch die Summe teilen → $\sum_i p_i = 1$
+- monoton: größere Bewertung → größere Wahrscheinlichkeit
+
+Beispiel: $(2;\ 1;\ 0) \;\to\; (0{,}67;\ 0{,}24;\ 0{,}09)$
+
+::: notes
+Die Softmax-Funktion nimmt eine Liste beliebiger reeller Zahlen – sie dürfen auch negativ sein – und macht daraus eine Wahrscheinlichkeitsverteilung. Einfach durch die Summe zu teilen würde nicht reichen: Negative Werte ergäben negative „Wahrscheinlichkeiten“, und die Summe könnte null sein. Die Exponentialfunktion löst beide Probleme, weil $e^z$ immer positiv ist. Außerdem betont sie Unterschiede: Im Beispiel ist $e^2 \approx 7{,}39$, $e^1 \approx 2{,}72$ und $e^0 = 1$, die Summe ist $11{,}11$. Der größte Wert bekommt also zwei Drittel der Wahrscheinlichkeit, obwohl die Bewertungen nur um 1 auseinanderliegen. Der Name kommt daher, dass Softmax eine „weiche“ Version des Maximums ist: Der größte Wert bekommt das meiste Gewicht, die anderen gehen aber nicht ganz leer aus.
+
+Eine schöne Querverbindung zu Kapitel 2: Bei nur zwei Werten $z$ und $0$ ergibt Softmax genau die Sigmoid-Funktion, denn $\frac{e^z}{e^z + e^0} = \frac{1}{1 + e^{-z}}$. Das ist eine kleine Übungsaufgabe für den Unterricht. Softmax begegnet uns in diesem Kapitel zweimal: in der Attention und ganz am Ende bei der Wahl des nächsten Wortes.
+:::
+
 ## Attention Schritt für Schritt
 
 1. **Passt das?** Skalarprodukt $\vec q_i \cdot \vec k_j$ für jedes Wortpaar – wie bei der Kosinus-Ähnlichkeit
 2. **Skalieren:** durch $\sqrt{d}$ teilen ($d$ = Dimension der Vektoren)
-3. **Gewichte:** Softmax macht daraus Wahrscheinlichkeiten, die sich auf 1 summieren
+3. **Gewichte:** Softmax macht daraus Wahrscheinlichkeiten (je Wort Summe 1)
 4. **Mischen:** neuer Vektor = gewichteter Mittelwert der Values
 
 $$
@@ -204,7 +224,7 @@ p_i = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}}
 $$
 
 ::: notes
-Das Netz liefert für jedes Wort eine Bewertung $z_i$. Die Softmax-Funktion macht daraus Wahrscheinlichkeiten. Die Temperatur $T$ teilt die Bewertungen vorher: Ein kleines $T$ verstärkt die Unterschiede (fast immer „blau“), ein großes $T$ gleicht sie an (auch unwahrscheinliche Wörter kommen vor). Ein schönes Beispiel für Exponentialfunktionen im Einsatz.
+Das Netz liefert für jedes Wort eine Bewertung $z_i$. Die Formel ist dieselbe Softmax-Funktion wie bei der Attention – mit einem Unterschied: Die Temperatur $T$ teilt die Bewertungen vorher. Ein kleines $T$ verstärkt die Unterschiede (fast immer „blau“), ein großes $T$ gleicht sie an (auch unwahrscheinliche Wörter kommen vor). Ein schönes Beispiel für Exponentialfunktionen im Einsatz.
 
 Die Temperatur verändert nicht die Zufallszahl, sondern die Skala. Bei niedriger Temperatur nimmt „blau“ fast drei Viertel der Skala ein – die meisten Zufallszahlen landen dort. Bei hoher Temperatur werden die Abschnitte gleichmäßiger, und dieselbe Zufallszahl 0,70 trifft plötzlich „rot“. Bei $T \to 0$ besteht die Skala nur noch aus „blau“: Das Modell wählt immer das wahrscheinlichste Wort. In der Praxis schneidet man zusätzlich die sehr unwahrscheinlichen Tokens vorher ab (Top-k- bzw. Top-p-Sampling), damit auch bei höherer Temperatur kein „Elefant“ ausgegeben wird.
 :::
