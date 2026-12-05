@@ -66,32 +66,6 @@ def netz_ausschnitt(zahlen: bool = False):
     return fig
 
 
-def temperatur():
-    """Wahrscheinlichkeiten für das nächste Wort bei verschiedenen Temperaturen (Softmax)."""
-    woerter = ["blau", "grün", "rot", "schwarz", "gelb", "lila", "Elefant"]
-    logits = np.array([3.0, 2.2, 1.9, 1.2, 0.9, 0.4, -2.5])
-    temperaturen = [0.2, 1.0, 2.0]
-
-    fig, achsen = plt.subplots(1, 3, figsize=(12, 3.8), sharey=True)
-    for ax, T in zip(achsen, temperaturen):
-        z = logits / T
-        p = np.exp(z - z.max())
-        p /= p.sum()
-        ax.bar(woerter, p, color=PRIMAER, width=0.7)
-        ax.set_title(f"Temperatur $T = {str(T).replace('.', '{,}')}$", color=TEXT)
-        ax.tick_params(axis="x", rotation=45, labelsize=11)
-        ax.set_ylim(0, 1)
-        ax.yaxis.grid(True)
-        for i, wert in enumerate(p):
-            if wert >= 0.005:
-                ax.text(i, wert + 0.02, f"{wert:.0%}", ha="center", fontsize=9, color=TEXT)
-    achsen[0].set_ylabel("Wahrscheinlichkeit")
-    achsen[0].yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
-    fig.suptitle("„Meine Lieblingsfarbe ist …“", fontsize=14, y=1.02)
-    fig.tight_layout()
-    return fig
-
-
 def wortvektoren():
     """Vereinfachte 2D-Darstellung: König − Mann + Frau ≈ Königin."""
     punkte = {
@@ -248,4 +222,170 @@ def attention():
     ax.tick_params(length=0)
     for spine in ax.spines.values():
         spine.set_visible(False)
+    return fig
+
+
+_WOERTER = ["blau", "grün", "rot", "schwarz", "gelb", "lila", "Elefant"]
+_LOGITS = np.array([3.0, 2.2, 1.9, 1.2, 0.9, 0.4, -2.5])
+
+
+def _komma(x, stellen=2):
+    return f"{x:.{stellen}f}".replace(".", ",")
+
+
+def zufallsskala(temperaturen=(0.5, 1.5), zufallszahl=0.70):
+    """Sampling des nächsten Wortes: Ein Balken von 0 bis 1 wird in Abschnitte geteilt,
+    deren Längen die Softmax-Wahrscheinlichkeiten sind. Die Zufallszahl zeigt wie ein Pfeil
+    auf das gewählte Wort – je Temperatur ein Balken."""
+    n = len(temperaturen)
+    fig, achsen = plt.subplots(n, 1, figsize=(12, 2.4 * n + 0.2), squeeze=False)
+    for ax, T in zip(achsen[:, 0], temperaturen):
+        z = _LOGITS / T
+        p = np.exp(z - z.max())
+        p /= p.sum()
+        grenzen = np.concatenate([[0], np.cumsum(p)])
+        gewaehlt = int(np.searchsorted(grenzen, zufallszahl, side="right") - 1)
+
+        hoehe = 0.8
+        for i, (wort, links, breite) in enumerate(zip(_WOERTER, grenzen[:-1], p)):
+            farbe = PRIMAER if i % 2 == 0 else SEKUNDAER
+            textfarbe = "white" if i % 2 == 0 else TEXT
+            ax.add_patch(plt.Rectangle((links, -hoehe / 2), breite, hoehe, facecolor=farbe, edgecolor="none"))
+            mitte = links + breite / 2
+            if breite >= 0.025 + 0.011 * len(wort):  # Wort passt in den Abschnitt
+                ax.text(mitte, 0.08, wort, ha="center", va="center", fontsize=13, color=textfarbe,
+                        weight="bold" if i == gewaehlt else "normal")
+                ax.text(mitte, -0.22, f"{breite * 100:.0f} %", ha="center", va="center", fontsize=10,
+                        color=textfarbe)
+            elif breite >= 0.015:  # schmaler Abschnitt: Wort darüber
+                ax.text(mitte, hoehe / 2 + 0.08, wort, ha="center", va="bottom", fontsize=10, color=GRAU)
+
+        # gewählten Abschnitt umranden, ganzen Balken einrahmen
+        ax.add_patch(plt.Rectangle((grenzen[gewaehlt], -hoehe / 2), p[gewaehlt], hoehe, facecolor="none",
+                                   edgecolor=TEXT, linewidth=3, zorder=4))
+        ax.add_patch(plt.Rectangle((0, -hoehe / 2), 1, hoehe, facecolor="none", edgecolor=TEXT, linewidth=1.2,
+                                   zorder=3))
+
+        # Pfeil der Zufallszahl
+        ax.annotate("", xy=(zufallszahl, -hoehe / 2 - 0.03), xytext=(zufallszahl, -1.25),
+                    arrowprops=dict(arrowstyle="-|>", color=TEXT, lw=2.2, mutation_scale=18))
+        ax.text(zufallszahl, -1.32, f"Zufallszahl {_komma(zufallszahl)}", ha="center", va="top", fontsize=12)
+
+        # Beschriftung 0 und 1 an den Enden
+        ax.text(0, -hoehe / 2 - 0.12, "0", ha="center", va="top", fontsize=12)
+        ax.text(1, -hoehe / 2 - 0.12, "1", ha="center", va="top", fontsize=12)
+
+        ax.text(-0.02, 0, f"$T = {_komma(T, 1).replace(',', '{,}')}$", ha="right", va="center", fontsize=14)
+        ax.text(1.02, 0, f"→ „{_WOERTER[gewaehlt]}“", ha="left", va="center", fontsize=14, color=PRIMAER,
+                weight="bold")
+
+        ax.set_xlim(0, 1)
+        ax.set_ylim(-1.85, 0.75)
+        ax.axis("off")
+    fig.tight_layout(h_pad=1.0)
+    return fig
+
+
+def ausgabe_matrix():
+    """Vom Vektor des letzten Tokens zu den Wahrscheinlichkeiten:
+    W_U · h = z (Logits, eine Zeile pro Wort im Vokabular), danach Softmax."""
+    n_w, d = len(_WOERTER), 6
+    rng = np.random.default_rng(3)
+    W = rng.normal(size=(n_w, d))
+    h = rng.normal(size=d)
+    p = np.exp(_LOGITS - _LOGITS.max())
+    p /= p.sum()
+
+    fig, ax = plt.subplots(figsize=(13, 6.2))
+    c = 0.5  # Zellengröße
+    top = 0.0
+    hl = 0  # hervorgehobene Zeile: „blau“
+
+    def zelle(x, y, wert, farbe_pos=PRIMAER, rahmen=None):
+        staerke = min(abs(wert) / 2, 1)
+        ax.add_patch(plt.Rectangle((x, y), c, c, facecolor=farbe_pos, alpha=0.15 + 0.6 * staerke,
+                                   edgecolor="none"))
+        ax.add_patch(plt.Rectangle((x, y), c, c, facecolor="none", edgecolor="white", linewidth=1.5))
+
+    def zeilen_y(i):
+        return top - (i + 1) * c
+
+    # --- Matrix W_U ---
+    x0 = 1.6
+    for i in range(n_w):
+        for j in range(d):
+            zelle(x0 + j * c, zeilen_y(i), W[i, j])
+        ax.text(x0 - 0.15, zeilen_y(i) + c / 2, _WOERTER[i], ha="right", va="center", fontsize=13,
+                weight="bold" if i == hl else "normal")
+    ax.text(x0 - 0.15, zeilen_y(n_w) + c / 2 + 0.05, "⋮", ha="right", va="center", fontsize=16, color=GRAU)
+    ax.text(x0 + d * c / 2, zeilen_y(n_w) + c / 2 + 0.05, "⋮", ha="center", va="center", fontsize=16,
+            color=GRAU)
+    ax.add_patch(plt.Rectangle((x0, zeilen_y(hl)), d * c, c, facecolor="none", edgecolor=SEKUNDAER,
+                               linewidth=3, zorder=5))
+    ax.text(x0 + d * c / 2, top + 0.35, "$W_U$", ha="center", va="bottom", fontsize=17)
+    ax.text(x0 + d * c / 2, top + 0.12, "eine Zeile pro Wort", ha="center", va="bottom", fontsize=11, color=GRAU)
+    ax.text(x0 + d * c / 2, zeilen_y(n_w) - 0.35, "ca. 100 000 Zeilen", ha="center", va="top", fontsize=11,
+            color=GRAU)
+
+    # --- Mal-Zeichen und Vektor h ---
+    ax.text(x0 + d * c + 0.4, zeilen_y(3) + c / 2, "$\\cdot$", ha="center", va="center", fontsize=40)
+    xh = x0 + d * c + 0.8
+    y_h0 = zeilen_y(0) - 0.0
+    for j in range(d):
+        zelle(xh, top - (j + 1) * c - 0.25, h[j])
+    ax.add_patch(plt.Rectangle((xh, top - d * c - 0.25), c, d * c, facecolor="none", edgecolor=SEKUNDAER,
+                               linewidth=3, zorder=5))
+    ax.text(xh + c / 2, top + 0.35, "$\\vec h$", ha="center", va="bottom", fontsize=17)
+    ax.text(xh + c / 2, top - d * c - 0.4, "Vektor von\n„ist“ nach der\nletzten Schicht", ha="center",
+            va="top", fontsize=11, color=GRAU)
+
+    # --- Gleichheitszeichen und Logits z ---
+    ax.text(xh + c + 0.45, zeilen_y(3) + c / 2, "$=$", ha="center", va="center", fontsize=22)
+    xz = xh + c + 0.9
+    breite_z = 1.0
+    for i in range(n_w):
+        ax.add_patch(plt.Rectangle((xz, zeilen_y(i)), breite_z, c, facecolor=HELLGRAU, edgecolor="white",
+                                   linewidth=1.5))
+        ax.text(xz + breite_z / 2, zeilen_y(i) + c / 2, _komma(_LOGITS[i], 1).replace("-", "−"), ha="center",
+                va="center", fontsize=13)
+    ax.text(xz + breite_z / 2, zeilen_y(n_w) + c / 2 + 0.05, "⋮", ha="center", va="center", fontsize=16,
+            color=GRAU)
+    ax.add_patch(plt.Rectangle((xz, zeilen_y(hl)), breite_z, c, facecolor="none", edgecolor=SEKUNDAER,
+                               linewidth=3, zorder=5))
+    ax.text(xz + breite_z / 2, top + 0.35, "$\\vec z$", ha="center", va="bottom", fontsize=17)
+    ax.text(xz + breite_z / 2, top + 0.12, "Logits", ha="center", va="bottom", fontsize=11, color=GRAU)
+
+    # --- Softmax-Pfeil und Wahrscheinlichkeiten ---
+    xa0, xa1 = xz + breite_z + 0.2, xz + breite_z + 1.9
+    ya = zeilen_y(3) + c / 2
+    ax.annotate("", xy=(xa1, ya), xytext=(xa0, ya),
+                arrowprops=dict(arrowstyle="-|>", color=TEXT, lw=2, mutation_scale=18))
+    ax.text((xa0 + xa1) / 2, ya + 0.15, "Softmax", ha="center", va="bottom", fontsize=13)
+    ax.text((xa0 + xa1) / 2, ya - 0.15, "mit Temperatur $T$", ha="center", va="top", fontsize=11, color=GRAU)
+
+    xp = xa1 + 0.25
+    breite_p = 1.3
+    for i in range(n_w):
+        ax.add_patch(plt.Rectangle((xp, zeilen_y(i)), breite_p, c, facecolor=PRIMAER, alpha=0.15 + 0.85 * p[i] / p.max(),
+                                   edgecolor="white", linewidth=1.5))
+        ax.text(xp + breite_p / 2, zeilen_y(i) + c / 2, f"{p[i] * 100:.1f} %".replace(".", ","), ha="center",
+                va="center", fontsize=13, color="white" if p[i] > 0.3 else TEXT)
+    ax.text(xp + breite_p / 2, zeilen_y(n_w) + c / 2 + 0.05, "⋮", ha="center", va="center", fontsize=16,
+            color=GRAU)
+    ax.text(xp + breite_p / 2, top + 0.35, "$\\vec p$", ha="center", va="bottom", fontsize=17)
+    ax.text(xp + breite_p / 2, top + 0.12, "Wahrscheinlichkeiten", ha="center", va="bottom", fontsize=11,
+            color=GRAU)
+    ax.text(xp + breite_p / 2, zeilen_y(n_w) - 0.35, "Summe $= 1$", ha="center", va="top", fontsize=11,
+            color=GRAU)
+
+    # Erklärung der hervorgehobenen Zeile
+    ax.text(x0 - 1.4, zeilen_y(n_w) - 1.0,
+            "Jede Zeile von $W_U$ ist ein „Wortvektor“.  "
+            "Bewertung von „blau“ $=$ Skalarprodukt aus Zeile „blau“ und $\\vec h$ $= 3{,}0$",
+            ha="left", va="top", fontsize=12, color=TEXT)
+
+    ax.set_xlim(x0 - 1.5, xp + breite_p + 0.8)
+    ax.set_ylim(zeilen_y(n_w) - 1.5, top + 0.9)
+    ax.set_aspect("equal")
+    ax.axis("off")
     return fig

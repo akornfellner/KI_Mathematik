@@ -24,7 +24,7 @@ Kapitel 5 beschreibt aktuelle Werkzeuge (Claude Code, Codex, …) – vor Änder
 - `filter/praesentation.lua` – Titelfolie, Handout-Titelseite, Kopfzeile, Inhaltsverzeichnis (aus `vortrag:` + Brand)
 - `filter/handout.lua` – Anpassungen nur fürs PDF (siehe unten)
 - `theme/slides.scss` – Folien-Styles · `theme/handout.typ` – PDF-Styles
-- `scripts/plotstil.py` – matplotlib-Stil und Farben aus dem Design · `scripts/grafiken.py` – Grafiken dieser Präsentation (Netz-Ausschnitt, Temperatur, Wortvektoren, Agent-Schleife)
+- `scripts/plotstil.py` – matplotlib-Stil und Farben aus dem Design · `scripts/grafiken.py` – Grafiken dieser Präsentation (Netz-Ausschnitt, Wortvektoren, Attention-Gewichte, Ausgabematrix, Zufallsskala, Agent-Schleife)
 - `img/` – Bilder · `.github/workflows/build.yml` – Deployment auf GitHub Pages
 
 ## Designs

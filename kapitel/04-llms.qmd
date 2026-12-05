@@ -1,5 +1,30 @@
 # Large Language Models (LLMs)
 
+## Unterschiedliche Antworten
+
+- Warum geben LLMs unterschiedliche Antworten auf dieselbe Frage?
+- Beispiel: „Vervollständige den Satz: Das Notensystem geht von 1 bis …“
+
+## Notensystem 1 {.slide-only}
+
+![](img/noten2.png){fig-align="center" width="85%"}
+
+::: quelle
+Quelle: <https://bildungsinformatik.at/2024/collective-gpt/>
+:::
+
+## Notensystem 2 {.slide-only}
+
+![](img/noten1.png){fig-align="center" width="85%"}
+
+::: quelle
+Quelle: <https://bildungsinformatik.at/2024/collective-gpt/>
+:::
+
+::: notes
+Das Modell berechnet für jedes mögliche nächste Wort eine Wahrscheinlichkeit. Welche Zahl gewählt wird, hängt von dieser Verteilung und vom Zufall ab – deshalb liefern mehrere Anfragen unterschiedliche Antworten.
+:::
+
 ## Was sind LLMs?
 
 - Große neuronale Netze, die auf riesigen Textdatenmengen trainiert wurden
@@ -24,6 +49,21 @@ LLMs werden trainiert, das **nächste Wort** (genauer: den nächsten Token) in e
 So einfach die Aufgabe klingt: Um das nächste Wort gut vorhersagen zu können, muss das Modell Grammatik, Fakten und Zusammenhänge „lernen“. Eine Antwort von ChatGPT entsteht, indem das Modell Token für Token das jeweils nächste Stück Text erzeugt und an die Eingabe anhängt.
 
 Die Idee ist nicht neu: Auch die Wortvorschläge am Smartphone sagen das nächste Wort voraus. Tippt man immer den ersten Vorschlag an, entstehen Sätze wie „Ich bin in einer Gruppe mit den anderen Kindern, die sich um mich gekümmert hat …“ – jedes Wortpaar passt, aber der Satz als Ganzes ergibt keinen Sinn. Solche Modelle sehen nur die letzten paar Wörter. LLMs dagegen berücksichtigen den gesamten bisherigen Text – möglich wird das durch die Transformer-Architektur.
+:::
+
+## Tokens
+
+- LLMs verarbeiten keine Wörter, sondern **Tokens**
+- Token können ganze Wörter, Wortteile oder einzelne Zeichen sein
+
+![](img/token.png){fig-align="center" width="60%"}
+
+::: quelle
+Quelle: <https://platform.openai.com/tokenizer>
+:::
+
+::: notes
+Als Faustregel entspricht ein Token im Englischen etwa drei Viertel eines Wortes, im Deutschen sind es wegen der langen Wörter meist etwas mehr Tokens pro Wort. Abgerechnet wird bei KI-Diensten nach Tokens, und auch das „Kontextfenster“ eines Modells wird in Tokens gemessen – das wird bei den Agenten noch wichtig.
 :::
 
 ## Was ist ein Transformer?
@@ -96,14 +136,88 @@ grafiken.attention();
 Die Grafik zeigt die Gewichte nach der Softmax-Funktion (vereinfachte Beispielwerte). Jede Zeile summiert sich auf 1. In der letzten Zeile sieht man: Der neue Vektor für „Queen“ besteht zu 63 % aus dem Value von „Lieblingslied“. Die obere rechte Hälfte ist leer, weil ein GPT-Modell beim Erzeugen von Text nur auf die bereits geschriebenen Wörter zurückblicken kann. Ein echtes Modell hat viele solcher Attention-Blöcke parallel („Multi-Head Attention“) und Dutzende davon hintereinander.
 :::
 
+## Vom letzten Vektor zum nächsten Token
+
+1. **Vektor des letzten Tokens** nach der letzten Schicht – enthält den ganzen Kontext
+2. $\times$ **Ausgabematrix** $W_U$ – eine Zeile pro Token im Vokabular (ca. 100 000)
+3. → **Bewertung $z_i$** (Logit) für jedes Token
+4. **Softmax mit Temperatur** → Wahrscheinlichkeiten $p_i$
+5. **Zufallszahl** wählt das nächste Token
+
+::: {.callout-important}
+## Nicht verwechseln
+Die $z_i$ sind **nicht** die Score-Matrix der Attention. Die Temperatur wirkt **nur hier am Ende**.
+:::
+
+::: notes
+Nach der letzten Transformer-Schicht interessiert nur noch der Vektor an der letzten Position – bei „Meine Lieblingsfarbe ist“ also der Vektor von „ist“. Durch die vielen Attention-Schichten hat er die Information aus dem ganzen bisherigen Text aufgesammelt. Dieser Vektor wird mit der Ausgabematrix multipliziert, die für jedes Token des Vokabulars eine Zeile hat. Jeder Eintrag des Ergebnisses ist also ein Skalarprodukt zwischen dem Kontextvektor und dem „Wortvektor“ eines Tokens: Je besser beide zusammenpassen, desto höher die Bewertung. Diese rohen Bewertungen heißen „Logits“. Sie sind nicht mit der Score-Matrix der Attention zu verwechseln: Dort geht es darum, welche Wörter im Text zusammengehören, hier darum, welches Wort als nächstes kommt. Erst hier, ganz am Ende, kommt die Temperatur ins Spiel. Das neue Token wird an den Text angehängt, und das Ganze beginnt von vorne.
+:::
+
+## Vom Vektor zum Wörterbuch {.slide-only}
+
+```{python}
+#| fig-align: center
+#| out-width: 95%
+grafiken.ausgabe_matrix();
+```
+
+::: notes
+Die Ausgabematrix $W_U$ hat für jedes Wort des Vokabulars eine Zeile – man kann sie sich als „Wörterbuch aus Vektoren“ vorstellen. Multipliziert man sie mit dem Vektor $\vec h$ des letzten Tokens, ist jeder Eintrag des Ergebnisses ein Skalarprodukt: Zeile „blau“ mal $\vec h$ ergibt die Bewertung von „blau“. Je ähnlicher der Wortvektor dem Kontextvektor ist, desto höher die Bewertung – dieselbe Idee wie bei der Kosinus-Ähnlichkeit in Kapitel 3. Die Softmax-Funktion macht aus den Bewertungen Wahrscheinlichkeiten, die sich auf 1 summieren. Die Zahlen in der Grafik sind Beispielwerte; ein echtes Modell hat einige tausend Spalten und rund 100 000 Zeilen.
+:::
+
+## Temperatur
+
+- immer das wahrscheinlichste Wort auswählen
+  - deterministisch, immer gleiche Antwort
+  - kann zu langweiligen Antworten führen
+- Temperatur regelt die Zufälligkeit:
+  - **0**: keine = blau, blau, blau, blau, …
+  - **1**: hohe Zufälligkeit = blau, grün, rot, gelb, …
+  - **2**: sehr hohe Zufälligkeit = Elefant, Auto, grün, 42, jklö, …
+- Standardtemperatur meist zwischen 0,6 und 0,8
+
+## Zufallszahl wählt das Wort {.slide-only}
+
+```{python}
+#| fig-align: center
+#| out-width: 95%
+grafiken.zufallsskala(temperaturen=(1.0,));
+```
+
+- Wahrscheinlichkeiten werden **nebeneinander auf $[0;1]$ aufgetragen**
+- Zufallszahl zwischen 0 und 1 → wo der Pfeil landet, steht das nächste Wort
+
+::: notes
+Die Wahrscheinlichkeiten der möglichen Tokens werden wie Abschnitte auf einem Maßband von 0 bis 1 hintereinandergelegt: Jedes Token bekommt einen Abschnitt, der genau so lang ist wie seine Wahrscheinlichkeit. Dann wird eine gleichverteilte Zufallszahl zwischen 0 und 1 gezogen. Das Token, in dessen Abschnitt die Zahl fällt, wird ausgegeben. So wird jedes Token genau mit seiner Wahrscheinlichkeit gewählt – „blau“ in 47 % der Fälle, „Elefant“ fast nie. Mathematisch steckt dahinter die Verteilungsfunktion: Die Grenzen der Abschnitte sind die kumulierten Wahrscheinlichkeiten. Die Reihenfolge der Tokens auf der Skala spielt übrigens keine Rolle, sortiert ist sie nur zur Anschauung.
+:::
+
+## Zwei Temperaturen, gleiche Zufallszahl {.slide-only}
+
+```{python}
+#| fig-align: center
+#| out-width: 80%
+grafiken.zufallsskala(temperaturen=(0.5, 1.5));
+```
+
+$$
+p_i = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}}
+$$
+
+::: notes
+Das Netz liefert für jedes Wort eine Bewertung $z_i$. Die Softmax-Funktion macht daraus Wahrscheinlichkeiten. Die Temperatur $T$ teilt die Bewertungen vorher: Ein kleines $T$ verstärkt die Unterschiede (fast immer „blau“), ein großes $T$ gleicht sie an (auch unwahrscheinliche Wörter kommen vor). Ein schönes Beispiel für Exponentialfunktionen im Einsatz.
+
+Die Temperatur verändert nicht die Zufallszahl, sondern die Skala. Bei niedriger Temperatur nimmt „blau“ fast drei Viertel der Skala ein – die meisten Zufallszahlen landen dort. Bei hoher Temperatur werden die Abschnitte gleichmäßiger, und dieselbe Zufallszahl 0,70 trifft plötzlich „rot“. Bei $T \to 0$ besteht die Skala nur noch aus „blau“: Das Modell wählt immer das wahrscheinlichste Wort. In der Praxis schneidet man zusätzlich die sehr unwahrscheinlichen Tokens vorher ab (Top-k- bzw. Top-p-Sampling), damit auch bei höherer Temperatur kein „Elefant“ ausgegeben wird.
+:::
+
 ## Alles schon bekannt
 
 ::: {.callout-tip}
 ## Die Bausteine kennen wir aus dem Unterricht
 - **Matrizenmultiplikation**: Query, Key, Value (Kapitel 2)
 - **Skalarprodukt**: Ähnlichkeit von Vektoren (Kapitel 3)
-- **Softmax mit Exponentialfunktion**: Gewichte (wie bei der Temperatur)
+- **Softmax mit Exponentialfunktion**: Gewichte und Temperatur
 - **Gewichteter Mittelwert**: Stochastik
+- **Verteilungsfunktion und Zufallszahl**: Wahl des nächsten Wortes
 :::
 
 ## Warum Transformer so erfolgreich sind
@@ -141,73 +255,6 @@ Nach dem Vortraining kann das Modell zwar Texte fortsetzen, ist aber noch kein h
 Faktenprüfung bleibt Pflicht. Hilfreich sind Internetzugang, Deep Research und RAG – und Agenten, die ihre Ergebnisse selbst nachrechnen (siehe letztes Kapitel).
 :::
 
-## Unterschiedliche Antworten
-
-- Warum geben LLMs unterschiedliche Antworten auf dieselbe Frage?
-- Beispiel: „Vervollständige den Satz: Das Notensystem geht von 1 bis …“
-
-## Notensystem 1 {.slide-only}
-
-![](img/noten2.png){fig-align="center" width="85%"}
-
-::: quelle
-Quelle: <https://bildungsinformatik.at/2024/collective-gpt/>
-:::
-
-## Notensystem 2 {.slide-only}
-
-![](img/noten1.png){fig-align="center" width="85%"}
-
-::: quelle
-Quelle: <https://bildungsinformatik.at/2024/collective-gpt/>
-:::
-
-::: notes
-Das Modell berechnet für jedes mögliche nächste Wort eine Wahrscheinlichkeit. Welche Zahl gewählt wird, hängt von dieser Verteilung und vom Zufall ab – deshalb liefern mehrere Anfragen unterschiedliche Antworten.
-:::
-
-## Temperatur
-
-- immer das wahrscheinlichste Wort auswählen
-  - deterministisch, immer gleiche Antwort
-  - kann zu langweiligen Antworten führen
-- Temperatur regelt die Zufälligkeit:
-  - **0**: keine = blau, blau, blau, blau, …
-  - **1**: hohe Zufälligkeit = blau, grün, rot, gelb, …
-  - **2**: sehr hohe Zufälligkeit = Elefant, Auto, grün, 42, jklö, …
-- Standardtemperatur meist zwischen 0,6 und 0,8
-
-## Temperatur in der Softmax-Funktion {.slide-only}
-
-```{python}
-#| fig-align: center
-#| out-width: 95%
-grafiken.temperatur();
-```
-
-$$
-p_i = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}}
-$$
-
-::: notes
-Das Netz liefert für jedes Wort eine Bewertung $z_i$. Die Softmax-Funktion macht daraus Wahrscheinlichkeiten. Die Temperatur $T$ teilt die Bewertungen vorher: Ein kleines $T$ verstärkt die Unterschiede (fast immer „blau“), ein großes $T$ gleicht sie an (auch unwahrscheinliche Wörter kommen vor). Ein schönes Beispiel für Exponentialfunktionen im Einsatz.
-:::
-
-## Tokens
-
-- LLMs verarbeiten keine Wörter, sondern **Tokens**
-- Token können ganze Wörter, Wortteile oder einzelne Zeichen sein
-
-![](img/token.png){fig-align="center" width="60%"}
-
-::: quelle
-Quelle: <https://platform.openai.com/tokenizer>
-:::
-
-::: notes
-Als Faustregel entspricht ein Token im Englischen etwa drei Viertel eines Wortes, im Deutschen sind es wegen der langen Wörter meist etwas mehr Tokens pro Wort. Abgerechnet wird bei KI-Diensten nach Tokens, und auch das „Kontextfenster“ eines Modells wird in Tokens gemessen – das wird bei den Agenten noch wichtig.
-:::
-
 ## Können LLMs rechnen?
 
 - Klassische LLMs machten Fehler bei Rechnungen wie $4738 \cdot 9216$
@@ -234,11 +281,6 @@ Auch starke Modelle machen Fehler – manchmal gerade bei einfachen Aufgaben. L�
 ::: notes
 Bei der IMO 2025 lösten ein experimentelles Modell von OpenAI und Gemini Deep Think von Google DeepMind fünf der sechs Aufgaben und schrieben die Beweise in natürlicher Sprache – innerhalb der regulären Prüfungszeit. Seit Anfang 2026 haben KI-Systeme außerdem einige offene Probleme aus der Sammlung von Paul Erdős gelöst; Fachleute ordnen die meisten davon allerdings als eher „leichtere“ offene Probleme ein, und einige stellten sich als bereits in der Literatur gelöst heraus. Lean ist ein Beweisassistent: Ein Programm, das jeden Schritt eines Beweises maschinell überprüft. Für den Unterricht heißt das: Schülerinnen und Schüler haben ein Werkzeug in der Tasche, das praktisch jede Schul- und Maturaaufgabe lösen kann.
 :::
-
-## Verschiedene LLMs ausprobieren
-
-- LMArena: <https://lmarena.ai/>
-- Duck.AI: <https://duck.ai>
 
 ## Chatbots
 
