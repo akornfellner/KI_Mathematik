@@ -156,6 +156,28 @@ grafiken.attention();
 Die Grafik zeigt die Gewichte nach der Softmax-Funktion (vereinfachte Beispielwerte). Jede Zeile summiert sich auf 1. In der letzten Zeile sieht man: Der neue Vektor für „Queen“ besteht zu 63 % aus dem Value von „Lieblingslied“. Die obere rechte Hälfte ist leer, weil ein GPT-Modell beim Erzeugen von Text nur auf die bereits geschriebenen Wörter zurückblicken kann. Ein echtes Modell hat viele solcher Attention-Blöcke parallel („Multi-Head Attention“) und Dutzende davon hintereinander.
 :::
 
+## Multi-Head Attention
+
+- Viele **Heads** parallel (GPT‑3: 96) – jeder achtet auf etwas anderes
+
+```{python}
+#| fig-align: center
+#| out-width: 70%
+grafiken.multi_head();
+```
+
+- Ergebnis wird zum alten Vektor **addiert**: $\vec x_{\text{neu}} = \vec x + \text{MultiHead}$
+
+::: notes
+Ein einzelner Attention-Mechanismus kann pro Wort nur eine Art von Zusammenhang gut erfassen. Deshalb rechnet ein Transformer viele davon parallel, die sogenannten Heads. Jeder Head hat eigene, gelernte Matrizen $W_Q$, $W_K$ und $W_V$ und kann sich dadurch auf etwas anderes spezialisieren – etwa auf grammatische Bezüge, darauf, worauf sich ein Pronomen bezieht, oder auf das Thema des Satzes. Welcher Head was lernt, legt niemand fest; das ergibt sich beim Training.
+
+Bei GPT‑3 ist der Vektor eines Tokens 12288 Einträge lang. Jeder der 96 Heads arbeitet mit kürzeren Vektoren der Länge 128 und liefert pro Token einen Vektor mit 128 Einträgen. Diese 96 Vektoren werden einfach untereinander zu einem langen Spaltenvektor aneinandergehängt („concatenate“) – das ergibt wieder $96 \cdot 128 = 12288$ Einträge, also genau die Länge des Token-Vektors. Das ist kein Zufall, die Länge der Heads wird genau so gewählt.
+
+Danach wird dieser Vektor mit einer weiteren gelernten Matrix $W_O$ multipliziert – genauso wie bei $\vec q = W_Q \cdot \vec x$. Jeder Eintrag des Ergebnisses ist das Skalarprodukt einer Zeile von $W_O$ mit dem langen Vektor und enthält damit Anteile aller Heads – die Informationen werden „vermischt“. Das zeigt die Grafik: In der Matrix gehören die Spaltenblöcke zu den einzelnen Heads, die markierte Zeile ergibt den markierten Eintrag, und jeder Eintrag des Ergebnisses setzt sich aus allen Farben zusammen.
+
+Wichtig: Das Ergebnis ersetzt den alten Vektor nicht, sondern wird zu ihm addiert. Das Token behält seine Bedeutung und bekommt Kontext dazu – so verschiebt sich der Vektor von „Queen“ Schritt für Schritt in Richtung „Band“. Danach folgt in jeder Schicht noch ein kleines neuronales Netz wie in Kapitel 2, das auf jedes Token einzeln angewendet wird; auch dessen Ergebnis wird addiert. GPT‑3 hat 96 solcher Schichten hintereinander. Die Zahlen stammen aus dem GPT‑3-Artikel von 2020; für neuere Modelle veröffentlicht OpenAI diese Details nicht mehr.
+:::
+
 ## Vom letzten Vektor zum nächsten Token
 
 1. **Vektor des letzten Tokens** nach der letzten Schicht – enthält den ganzen Kontext

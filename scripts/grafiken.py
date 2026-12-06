@@ -389,3 +389,108 @@ def ausgabe_matrix():
     ax.set_aspect("equal")
     ax.axis("off")
     return fig
+
+
+def multi_head():
+    """Multi-Head Attention: Die Ergebnisse der Heads werden zu einem langen Spaltenvektor
+    aneinandergehängt und mit W_O multipliziert (wie q = W_Q · x). Jeder Eintrag des Ergebnisses
+    ist ein Skalarprodukt einer Zeile von W_O mit diesem Vektor und enthält damit Anteile
+    aller Heads – die Heads werden „vermischt“."""
+    import matplotlib.colors as mcolors
+
+    hintergrund = mpl_hintergrund()
+    hell = tuple(0.45 * a + 0.55 * b for a, b in zip(mcolors.to_rgb(PRIMAER), mcolors.to_rgb(hintergrund)))
+    farben = [PRIMAER, SEKUNDAER, hell]
+    namen = ["Head 1", "Head 2", "Head 96"]
+    k = 4  # Zellen pro Head (stehen für 128 Einträge)
+    n = len(farben) * k
+    c = 0.42  # Zellengröße
+    lucke = 0.14  # Abstand zwischen den Blöcken der Heads
+    rng = np.random.default_rng(7)
+    W = rng.normal(size=(n, n))
+    hl = 2  # hervorgehobene Zeile / hervorgehobener Eintrag
+
+    def rand(x, y, b, h, farbe=TEXT, lw=2.5):
+        ax.add_patch(plt.Rectangle((x, y), b, h, facecolor="none", edgecolor=farbe, linewidth=lw, zorder=5))
+
+    def zelle(x, y, farbe, alpha=1.0, b=c):
+        ax.add_patch(plt.Rectangle((x, y), b, c, facecolor=farbe, alpha=alpha, edgecolor="none"))
+        ax.add_patch(plt.Rectangle((x, y), b, c, facecolor="none", edgecolor=hintergrund, linewidth=1.2))
+
+    def versatz(i):  # Abstand der i-ten Zelle vom Anfang (mit Lücken zwischen den Heads)
+        return i * c + (i // k) * lucke
+
+    laenge = versatz(n - 1) + c
+    oben = laenge / 2
+
+    def y_zeile(i):  # y-Position der i-ten Zelle im zusammengehängten Vektor (von oben)
+        return oben - versatz(i) - c
+
+    h_z = laenge / n  # Zeilenhöhe von W_O und Ergebnis (Zeilen gehören zu keinem Head, daher ohne Lücken)
+
+    def y_gleich(i):
+        return oben - (i + 1) * h_z
+
+    fig, ax = plt.subplots(figsize=(11, 6.2))
+
+    # --- Matrix W_O: die Spaltenblöcke gehören zu den Heads ---
+    x_w = 0.0
+    for i in range(n):
+        for j in range(n):
+            ax.add_patch(plt.Rectangle((x_w + versatz(j), y_gleich(i)), c, h_z, facecolor=farben[j // k],
+                                       alpha=0.12 + 0.6 * min(abs(W[i, j]) / 2, 1), edgecolor="none"))
+            ax.add_patch(plt.Rectangle((x_w + versatz(j), y_gleich(i)), c, h_z, facecolor="none",
+                                       edgecolor=hintergrund, linewidth=1.2))
+    rand(x_w, y_gleich(hl), laenge, h_z)
+    ax.text(x_w + laenge / 2, oben + 0.15, "$W_O$", ha="center", va="bottom", fontsize=24)
+    ax.text(x_w + laenge / 2, -oben - 0.2, "12288 × 12288, gelernt", ha="center", va="top", fontsize=14,
+            color=GRAU)
+
+    # --- Mal-Zeichen und aneinandergehängter Spaltenvektor ---
+    ax.add_patch(Circle((laenge + 0.4, 0), 0.07, color=TEXT))
+    x_v = laenge + 0.8
+    for i in range(n):
+        zelle(x_v, y_zeile(i), farben[i // k])
+    rand(x_v, -oben, c, laenge, lw=2)
+    for h, name in enumerate(namen):
+        y_m = y_zeile(h * k + k - 1) + k * c / 2
+        ax.plot([x_v + c + 0.12] * 2, [y_m - k * c / 2 + 0.04, y_m + k * c / 2 - 0.04], color=GRAU, lw=1.5)
+        ax.text(x_v + c + 0.25, y_m, name, ha="left", va="center", fontsize=15)
+    ax.text(x_v + c + 0.25, (y_zeile(2 * k - 1) + y_zeile(2 * k)) / 2 + c / 2, "⋮", ha="left", va="center",
+            fontsize=15, color=GRAU)
+    ax.text(x_v + c / 2, oben + 0.15, "aneinander-\ngehängt", ha="center", va="bottom", fontsize=15)
+    ax.text(x_v + c / 2, -oben - 0.2, "$96 \\cdot 128 = 12288$", ha="center", va="top", fontsize=14,
+            color=GRAU)
+
+    # --- Ergebnis: jeder Eintrag enthält Anteile aller Heads ---
+    x_g = x_v + c + 2.0
+    ax.text(x_g, 0, "$=$", ha="center", va="center", fontsize=26)
+    x_e = x_g + 0.45
+    b_e = 2.5 * c  # breitere Zellen, damit die Anteile gut sichtbar sind
+    for i in range(n):
+        anteile = np.array([np.abs(W[i, h * k:(h + 1) * k]).sum() for h in range(len(farben))])
+        anteile /= anteile.sum()
+        x = x_e
+        for farbe, a in zip(farben, anteile):
+            ax.add_patch(plt.Rectangle((x, y_gleich(i)), a * b_e, h_z, facecolor=farbe, edgecolor="none"))
+            x += a * b_e
+        ax.add_patch(plt.Rectangle((x_e, y_gleich(i)), b_e, h_z, facecolor="none", edgecolor=hintergrund,
+                                   linewidth=1.5))
+    rand(x_e, y_gleich(hl), b_e, h_z)
+    ax.text(x_e + b_e / 2, oben + 0.15, "vermischt", ha="center", va="bottom", fontsize=17, weight="bold")
+    ax.text(x_e + b_e + 0.25, y_gleich(hl) + h_z / 2,
+            "jeder Eintrag\nenthält Anteile\naller Heads", ha="left", va="center", fontsize=14, color=GRAU)
+
+    ax.set_xlim(-0.3, x_e + b_e + 2.6)
+    ax.set_ylim(-oben - 0.8, oben + 1.1)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    return fig
+
+
+def mpl_hintergrund():
+    """Hintergrundfarbe der Grafik (für Zellränder und Farbmischungen)."""
+    import matplotlib as mpl
+
+    farbe = mpl.rcParams["axes.facecolor"]
+    return "#191919" if farbe == "none" else farbe

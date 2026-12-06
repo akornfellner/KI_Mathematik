@@ -288,14 +288,6 @@ Agenten sparen viel Zeit bei der Materialerstellung – die Zeit sollte in das i
 7. Gelungene Abläufe als Skill speichern
 :::
 
-## Demo {.slide-only}
-
-::: {.content-visible when-format="revealjs"}
-::: zentriert
-Ein Hintergrund-Agent bei der Arbeit
-:::
-:::
-
 ## Quellen und Links {.smaller}
 
 - Anthropic: [Best Practices for Claude Code](https://code.claude.com/docs/en/best-practices)
