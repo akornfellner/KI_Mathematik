@@ -488,6 +488,98 @@ def multi_head():
     return fig
 
 
+def feedforward():
+    """Eine Transformer-Schicht von der Seite: Token-Vektoren → Attention → Vektoren →
+    Feedforward-Netz (MLP) → Vektoren. Das Feedforward-Netz ist hervorgehoben; es wird auf jedes
+    Token einzeln (mit denselben Gewichten) angewendet. Kanten: positive Gewichte PRIMAER,
+    negative SEKUNDAER."""
+    hintergrund = mpl_hintergrund()
+    woerter = ["Das", "ist", "mein", "Lieblings-\nlied", "von", "Queen"]
+    m = 8  # Zellen pro Vektor (stehen für 12288 Einträge)
+    c = 0.3  # Zellengröße
+    dx = 0.42  # Abstand der Token-Spalten
+    oben = m * c / 2
+    rng = np.random.default_rng(3)
+
+    fig, ax = plt.subplots(figsize=(13, 5.6))
+
+    def vektoren(x0, worte=False):
+        for j in range(len(woerter)):
+            x = x0 + j * dx
+            for i in range(m):
+                ax.add_patch(plt.Rectangle((x, oben - (i + 1) * c), c, c, facecolor=GRAU,
+                                           alpha=0.2 + 0.6 * rng.random(), edgecolor=hintergrund, linewidth=1.2))
+            ax.add_patch(plt.Rectangle((x, -oben), c, 2 * oben, facecolor="none", edgecolor=TEXT, linewidth=1.2))
+            if worte:
+                ax.text(x + c / 2, oben + 0.2, woerter[j].replace("-\n", ""), ha="left", va="bottom",
+                        fontsize=13, rotation=45, rotation_mode="anchor")
+        return x0 + (len(woerter) - 1) * dx + c
+
+    def pfeil(x0, x1):
+        ax.add_patch(FancyArrowPatch((x0, 0), (x1, 0), arrowstyle="-|>", mutation_scale=18, color=GRAU,
+                                     linewidth=2))
+
+    # --- Vektoren vor der Schicht ---
+    x_ende = vektoren(0.0, worte=True)
+
+    # --- Attention (blass, schon bekannt) ---
+    a0, a1 = x_ende + 0.5, x_ende + 2.3
+    pfeil(x_ende + 0.05, a0 - 0.05)
+    ax.add_patch(FancyBboxPatch((a0, -oben - 0.3), a1 - a0, 2 * oben + 0.6, boxstyle="round,pad=0.05",
+                                facecolor=HELLGRAU, edgecolor=GRAU, linewidth=1.5, alpha=0.6))
+    ys = np.linspace(-oben + 0.2, oben - 0.2, len(woerter))
+    for y0 in ys:
+        for y1 in ys:
+            ax.plot([a0 + 0.2, a1 - 0.2], [y0, y1], color=GRAU, alpha=0.35, lw=1)
+    ax.text((a0 + a1) / 2, oben + 0.5, "Attention", ha="center", va="bottom", fontsize=17, color=GRAU)
+    ax.text((a0 + a1) / 2, -oben - 0.5, "Wörter tauschen\nInformation aus", ha="center", va="top",
+            fontsize=13, color=GRAU)
+    pfeil(a1 + 0.05, a1 + 0.45)
+
+    # --- Vektoren nach der Attention ---
+    x2 = a1 + 0.5
+    x_ende = vektoren(x2)
+
+    # --- Feedforward-Netz (hervorgehoben) ---
+    f0 = x_ende + 0.5
+    pfeil(x_ende + 0.05, f0 - 0.05)
+    x_ein, x_ver, x_aus = f0 + 0.45, f0 + 2.2, f0 + 3.95
+    f1 = x_aus + 0.45
+    n_ver = 16
+    y_ein = oben - (np.arange(m) + 0.5) * c
+    y_ver = np.linspace(2.0, -2.0, n_ver)
+    ax.add_patch(FancyBboxPatch((f0, -2.35), f1 - f0, 4.7, boxstyle="round,pad=0.05", facecolor="none",
+                                edgecolor=PRIMAER, linewidth=2.5))
+    for xa, ya, xb, yb in [(x_ein, y_ein, x_ver, y_ver), (x_ver, y_ver, x_aus, y_ein)]:
+        w = rng.normal(size=(len(ya), len(yb)))
+        for i, y0 in enumerate(ya):
+            for k, y1 in enumerate(yb):
+                ax.plot([xa, xb], [y0, y1], color=PRIMAER if w[i, k] > 0 else SEKUNDAER,
+                        alpha=min(0.12 + 0.3 * abs(w[i, k]), 0.9), lw=0.9, zorder=1)
+    for x, ys_ in [(x_ein, y_ein), (x_ver, y_ver), (x_aus, y_ein)]:
+        for y in ys_:
+            ax.add_patch(Circle((x, y), 0.09, facecolor=TEXT, edgecolor=hintergrund, linewidth=1, zorder=3))
+    ax.text((f0 + f1) / 2, 2.5, "Feedforward-Netz", ha="center", va="bottom", fontsize=19,
+            weight="bold", color=PRIMAER)
+    ax.text((f0 + f1) / 2, -2.5, "jedes Wort für sich,\nmit denselben Gewichten", ha="center", va="top",
+            fontsize=13)
+    ax.text(x_ein, -oben - 0.15, "12288", ha="center", va="top", fontsize=10, color=GRAU)
+    ax.text(x_ver + 0.25, -2.05, "49152", ha="left", va="center", fontsize=10, color=GRAU)
+    ax.text(x_aus, -oben - 0.15, "12288", ha="center", va="top", fontsize=10, color=GRAU)
+    pfeil(f1 + 0.05, f1 + 0.45)
+
+    # --- Vektoren nach der Schicht, dann weiter ---
+    x_ende = vektoren(f1 + 0.5)
+    ax.text(x_ende + 0.3, 0, "…", ha="left", va="center", fontsize=26, color=GRAU)
+    ax.text(x_ende + 0.3, -0.6, "nächste\nSchicht", ha="left", va="top", fontsize=12, color=GRAU)
+
+    ax.set_xlim(-0.2, x_ende + 1.9)
+    ax.set_ylim(-3.4, 3.4)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    return fig
+
+
 def mpl_hintergrund():
     """Hintergrundfarbe der Grafik (für Zellränder und Farbmischungen)."""
     import matplotlib as mpl

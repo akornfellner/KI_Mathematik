@@ -175,7 +175,35 @@ Bei GPT‑3 ist der Vektor eines Tokens 12288 Einträge lang. Jeder der 96 Heads
 
 Danach wird dieser Vektor mit einer weiteren gelernten Matrix $W_O$ multipliziert – genauso wie bei $\vec q = W_Q \cdot \vec x$. Jeder Eintrag des Ergebnisses ist das Skalarprodukt einer Zeile von $W_O$ mit dem langen Vektor und enthält damit Anteile aller Heads – die Informationen werden „vermischt“. Das zeigt die Grafik: In der Matrix gehören die Spaltenblöcke zu den einzelnen Heads, die markierte Zeile ergibt den markierten Eintrag, und jeder Eintrag des Ergebnisses setzt sich aus allen Farben zusammen.
 
-Wichtig: Das Ergebnis ersetzt den alten Vektor nicht, sondern wird zu ihm addiert. Das Token behält seine Bedeutung und bekommt Kontext dazu – so verschiebt sich der Vektor von „Queen“ Schritt für Schritt in Richtung „Band“. Danach folgt in jeder Schicht noch ein kleines neuronales Netz wie in Kapitel 2, das auf jedes Token einzeln angewendet wird; auch dessen Ergebnis wird addiert. GPT‑3 hat 96 solcher Schichten hintereinander. Die Zahlen stammen aus dem GPT‑3-Artikel von 2020; für neuere Modelle veröffentlicht OpenAI diese Details nicht mehr.
+Wichtig: Das Ergebnis ersetzt den alten Vektor nicht, sondern wird zu ihm addiert. Das Token behält seine Bedeutung und bekommt Kontext dazu – so verschiebt sich der Vektor von „Queen“ Schritt für Schritt in Richtung „Band“. Danach folgt in jeder Schicht noch ein neuronales Netz wie in Kapitel 2 – davon handelt die nächste Folie. GPT‑3 hat 96 solcher Schichten hintereinander. Die Zahlen stammen aus dem GPT‑3-Artikel von 2020; für neuere Modelle veröffentlicht OpenAI diese Details nicht mehr.
+:::
+
+## Feedforward-Netz
+
+```{python}
+#| fig-align: center
+#| out-width: 100%
+grafiken.feedforward();
+```
+
+## Feedforward-Netz {.slide-only}
+
+- Nach jeder Attention: ein **neuronales Netz wie in Kapitel 2** – für jedes Token einzeln
+- Hier stecken rund **zwei Drittel aller Gewichte** (GPT‑3: ca. 116 von 175 Milliarden)
+- Vermutung der Forschung: Hier ist ein großer Teil des **Faktenwissens** gespeichert
+
+::: notes
+Jede Transformer-Schicht besteht aus zwei Teilen: zuerst die Attention, danach ein ganz gewöhnliches neuronales Netz, wie wir es in Kapitel 2 kennengelernt haben. Es heißt Feedforward-Netz oder Multilayer Perceptron (MLP). Der Unterschied zur Attention: In der Attention tauschen die Wörter untereinander Information aus, im Feedforward-Netz wird jeder Token-Vektor für sich allein verarbeitet – für „Das“, „ist“, …, „Queen“ jeweils mit denselben Gewichten. Wie bei der Attention wird das Ergebnis zum alten Vektor addiert.
+
+Das Netz hat eine einzige verborgene Schicht, die viermal so breit ist wie der Token-Vektor: Bei GPT‑3 wird der Vektor mit 12288 Einträgen mit einer Matrix auf 49152 Einträge vergrößert, durch eine Aktivierungsfunktion geschickt (GELU, eine geglättete Variante der ReLU-Funktion) und mit einer zweiten Matrix wieder auf 12288 Einträge verkleinert. In der Grafik stehen blaue und rote Linien für positive und negative Gewichte.
+
+Zählt man nach, sieht man, wo die Parameter eines LLMs stecken: Die beiden Matrizen des Feedforward-Netzes haben zusammen $2 \cdot 12288 \cdot 49152 \approx 1{,}2$ Milliarden Einträge pro Schicht, die Attention ($W_Q$, $W_K$, $W_V$, $W_O$) nur $4 \cdot 12288^2 \approx 0{,}6$ Milliarden. Über alle 96 Schichten sind das rund 116 der 175 Milliarden Parameter von GPT‑3, also etwa zwei Drittel.
+
+Was speichert dieser riesige Teil? Untersuchungen deuten darauf hin, dass hier ein großer Teil des Faktenwissens liegt. Man kann sich das so vorstellen: Die Attention hat dafür gesorgt, dass der Vektor von „Queen“ in Richtung „Band“ zeigt. Das Feedforward-Netz erkennt dieses Muster und addiert passendes Wissen dazu – etwa „Rockband“, „britisch“ oder „Freddie Mercury“. Forscher konnten sogar gezielt einzelne Fakten im Modell ändern, indem sie Gewichte in diesen Netzen verändert haben. Ganz geklärt ist das aber nicht: Das Wissen ist über viele Neuronen verteilt, und auch die Attention trägt dazu bei. Es ist deshalb eine gut begründete Vermutung, keine gesicherte Tatsache.
+:::
+
+::: quelle
+Geva u. a. (2021): Transformer Feed-Forward Layers Are Key-Value Memories · Meng u. a. (2022): Locating and Editing Factual Associations in GPT
 :::
 
 ## Vom letzten Vektor zum nächsten Token
