@@ -195,7 +195,7 @@ grafiken.feedforward();
 ::: notes
 Jede Transformer-Schicht besteht aus zwei Teilen: zuerst die Attention, danach ein ganz gewöhnliches neuronales Netz, wie wir es in Kapitel 2 kennengelernt haben. Es heißt Feedforward-Netz oder Multilayer Perceptron (MLP). Der Unterschied zur Attention: In der Attention tauschen die Wörter untereinander Information aus, im Feedforward-Netz wird jeder Token-Vektor für sich allein verarbeitet – für „Das“, „ist“, …, „Queen“ jeweils mit denselben Gewichten. Wie bei der Attention wird das Ergebnis zum alten Vektor addiert.
 
-Das Netz hat eine einzige verborgene Schicht, die viermal so breit ist wie der Token-Vektor: Bei GPT‑3 wird der Vektor mit 12288 Einträgen mit einer Matrix auf 49152 Einträge vergrößert, durch eine Aktivierungsfunktion geschickt (GELU, eine geglättete Variante der ReLU-Funktion) und mit einer zweiten Matrix wieder auf 12288 Einträge verkleinert. In der Grafik stehen blaue und rote Linien für positive und negative Gewichte.
+Das Netz hat eine einzige verborgene Schicht, die viermal so breit ist wie der Token-Vektor: Bei GPT‑3 wird der Vektor mit 12288 Einträgen mit einer Matrix auf 49152 Einträge vergrößert, durch eine Aktivierungsfunktion geschickt (GELU, eine geglättete Variante der ReLU-Funktion) und mit einer zweiten Matrix wieder auf 12288 Einträge verkleinert.
 
 Zählt man nach, sieht man, wo die Parameter eines LLMs stecken: Die beiden Matrizen des Feedforward-Netzes haben zusammen $2 \cdot 12288 \cdot 49152 \approx 1{,}2$ Milliarden Einträge pro Schicht, die Attention ($W_Q$, $W_K$, $W_V$, $W_O$) nur $4 \cdot 12288^2 \approx 0{,}6$ Milliarden. Über alle 96 Schichten sind das rund 116 der 175 Milliarden Parameter von GPT‑3, also etwa zwei Drittel.
 
@@ -209,7 +209,7 @@ Geva u. a. (2021): Transformer Feed-Forward Layers Are Key-Value Memories · Men
 ## Vom letzten Vektor zum nächsten Token
 
 1. **Vektor des letzten Tokens** nach der letzten Schicht – enthält den ganzen Kontext
-2. $\times$ **Ausgabematrix** $W_U$ – eine Zeile pro Token im Vokabular (ca. 100 000)
+2. $\times$ **Ausgabematrix** $W_U$ – eine Zeile pro Token im Vokabular (bei GPT‑3 rund 50 000)
 3. → **Bewertung $z_i$** (Logit) für jedes Token
 4. **Softmax mit Temperatur** → Wahrscheinlichkeiten $p_i$
 5. **Zufallszahl** wählt das nächste Token
@@ -232,7 +232,7 @@ grafiken.ausgabe_matrix();
 ```
 
 ::: notes
-Die Ausgabematrix $W_U$ hat für jedes Wort des Vokabulars eine Zeile – man kann sie sich als „Wörterbuch aus Vektoren“ vorstellen. Multipliziert man sie mit dem Vektor $\vec h$ des letzten Tokens, ist jeder Eintrag des Ergebnisses ein Skalarprodukt: Zeile „blau“ mal $\vec h$ ergibt die Bewertung von „blau“. Je ähnlicher der Wortvektor dem Kontextvektor ist, desto höher die Bewertung – dieselbe Idee wie bei der Kosinus-Ähnlichkeit in Kapitel 3. Die Softmax-Funktion macht aus den Bewertungen Wahrscheinlichkeiten, die sich auf 1 summieren. Die Zahlen in der Grafik sind Beispielwerte; ein echtes Modell hat einige tausend Spalten und rund 100 000 Zeilen.
+Die Ausgabematrix $W_U$ hat für jedes Token des Vokabulars eine Zeile – man kann sie sich als „Wörterbuch aus Vektoren“ vorstellen. Multipliziert man sie mit dem Vektor $\vec h$ des letzten Tokens, ist jeder Eintrag des Ergebnisses ein Skalarprodukt: Zeile „blau“ mal $\vec h$ ergibt die Bewertung von „blau“. Je ähnlicher der Wortvektor dem Kontextvektor ist, desto höher die Bewertung – dieselbe Idee wie bei der Kosinus-Ähnlichkeit in Kapitel 3. Die Softmax-Funktion macht aus den Bewertungen Wahrscheinlichkeiten, die sich auf 1 summieren. Die Zahlen in der Grafik sind Beispielwerte; ein echtes Modell hat einige tausend Spalten und so viele Zeilen, wie das Vokabular Tokens hat – bei GPT‑3 rund 50 000, bei neueren Modellen 100 000 bis über 200 000.
 :::
 
 ## Temperatur

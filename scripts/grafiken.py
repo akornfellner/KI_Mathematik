@@ -288,7 +288,7 @@ def zufallsskala(temperaturen=(0.5, 1.5), zufallszahl=0.70):
 
 def ausgabe_matrix():
     """Vom Vektor des letzten Tokens zu den Wahrscheinlichkeiten:
-    W_U · h = z (Logits, eine Zeile pro Wort im Vokabular), danach Softmax."""
+    W_U · h = z (Logits, eine Zeile pro Token im Vokabular), danach Softmax."""
     n_w, d = len(_WOERTER), 6
     rng = np.random.default_rng(3)
     W = rng.normal(size=(n_w, d))
@@ -323,9 +323,7 @@ def ausgabe_matrix():
     ax.add_patch(plt.Rectangle((x0, zeilen_y(hl)), d * c, c, facecolor="none", edgecolor=SEKUNDAER,
                                linewidth=3, zorder=5))
     ax.text(x0 + d * c / 2, top + 0.35, "$W_U$", ha="center", va="bottom", fontsize=17)
-    ax.text(x0 + d * c / 2, top + 0.12, "eine Zeile pro Wort", ha="center", va="bottom", fontsize=11, color=GRAU)
-    ax.text(x0 + d * c / 2, zeilen_y(n_w) - 0.35, "ca. 100 000 Zeilen", ha="center", va="top", fontsize=11,
-            color=GRAU)
+    ax.text(x0 + d * c / 2, top + 0.12, "eine Zeile pro Token", ha="center", va="bottom", fontsize=11, color=GRAU)
 
     # --- Mal-Zeichen und Vektor h ---
     ax.text(x0 + d * c + 0.4, zeilen_y(3) + c / 2, "$\\cdot$", ha="center", va="center", fontsize=40)

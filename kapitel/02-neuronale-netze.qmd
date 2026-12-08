@@ -234,15 +234,3 @@ Da der Sollwert $t = 1$ größer als die Ausgabe $o \approx 0{,}5939$ ist, muss 
 - **Optimierung**: Gradient Descent
 - **Stochastik**: Normalverteilung (Gewichtsinitialisierung, Skalierung)
 :::
-
-## Demo: MNIST {.slide-only}
-
-::: {.content-visible when-format="revealjs"}
-::: zentriert
-Ziffernerkennung mit einem kleinen neuronalen Netz
-:::
-:::
-
-::: notes
-In der Demo wird ein kleines Netz auf dem MNIST-Datensatz trainiert: 70 000 handgeschriebene Ziffern mit je $28 \times 28$ Pixeln. Schon ein Netz mit einer versteckten Schicht erreicht über 95 % Genauigkeit.
-:::
