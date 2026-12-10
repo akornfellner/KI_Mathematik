@@ -69,30 +69,6 @@ $presentation-h2-font-size: 1.5em;
   font-size: 0.8em;
 }
 
-// Interaktive Folie „Lernrate ausprobieren“ (OJS): Regler und Plots an die Folie anpassen
-.reveal .lernrate {
-  form[class^="oi-"] {
-    font-size: 19px;
-    --label-width: 105px;
-    --input-width: 230px;
-    margin: 0.15em 0;
-  }
-
-  form[class^="oi-"] button {
-    font-size: 19px;
-    padding: 0.15em 0.7em;
-  }
-
-  .cell-output-display,
-  .observablehq {
-    margin: 0;
-  }
-
-  svg {
-    max-width: 100%;
-  }
-}
-
 // Videos ({{< video >}}): Reveal begrenzt <video> auf 95 % – im video.js-Rahmen
 // entstehen dadurch schwarze Ränder. Video füllt den Rahmen ganz aus.
 .reveal .video-js {

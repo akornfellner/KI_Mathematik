@@ -2,13 +2,6 @@
 # Diese Datei muss normalerweise nicht bearbeitet werden:
 #   * Titel, Autor, Design  → _quarto.yml
 #   * Inhalte               → kapitel/NN-name.qmd (werden automatisch eingebunden)
-# Platzhalter für OJS-Blöcke in den Kapiteln – pflegt scripts/kapitel.py automatisch
-ojs-platzhalter: |
-  ```{ojs}
-  ```{ojs}
-  ```{ojs}
-  ```{ojs}
-  ```{ojs}
 ---
 
 ```{python}
