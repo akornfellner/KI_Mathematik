@@ -26,6 +26,7 @@ Kapitel 5 beschreibt aktuelle Werkzeuge (Claude Code, Codex, …) – vor Änder
 - `theme/slides.scss` – Folien-Styles · `theme/handout.typ` – PDF-Styles
 - `scripts/plotstil.py` – matplotlib-Stil und Farben aus dem Design · `scripts/grafiken.py` – Grafiken dieser Präsentation (Netz-Ausschnitt, Wortvektoren, Attention-Gewichte, Ausgabematrix, Zufallsskala, Agent-Schleife)
 - `img/` – Bilder · `.github/workflows/build.yml` – Deployment auf GitHub Pages
+- `img/animationen/` – fertige Manim-Videos. Sie entstehen im eigenen Repo `~/Dokumente/manim-visualisierungen` und werden hierher kopiert (eingecheckt). Videofolien stehen nur auf den Folien (`when-format="revealjs"`, Notizen im selben Block), im Handout fehlen sie.
 
 ## Designs
 
@@ -76,6 +77,9 @@ und transparenten Hintergrund, im Handout dunkle Schrift – das regelt `plotsti
 - Schriftname „Source Sans 3“ muss in CSS in Anführungszeichen stehen → in `theme/slides.scss` über `--r-main-font` gesetzt.
 - `handout.lua` wandelt „…“ in Typst-Anführungszeichen um und entfernt `\left`/`\right` in Formeln; `handout.typ` setzt das Dezimalkomma ohne Abstand.
 - Pagetitle und Fußzeile kommen über YAML-Anker (`&titel`, `&autor`) aus dem `vortrag:`-Block; `author` nur beim revealjs-Format setzen (sonst leere Autorenseite im PDF).
+- OJS-Blöcke (`{ojs}`) **ohne Leerzeilen** schreiben und in `::: {.content-visible when-format="revealjs"}` packen – im Typst-Durchlauf liest Pandoc sie nicht als Codeblöcke, Leerzeilen bringen dann die Div-Struktur durcheinander („Div … unclosed“).
+- `ojs-platzhalter` im YAML-Kopf von `index.qmd` pflegt `scripts/kapitel.py` automatisch: Quarto sucht OJS-Blöcke nur in `index.qmd` und warnt sonst „OJS block count mismatch“.
+- Video einbinden mit fester Größe (`{{< video … width="1050" height="590" >}}`); `width="100%"` ignoriert video.js.
 - `_kapitel.qmd` ist eingecheckt, weil `quarto preview` Includes vor dem Pre-Render auflöst. Neue Kapitel erscheinen nach Neustart der Vorschau.
 
 ## Deployment

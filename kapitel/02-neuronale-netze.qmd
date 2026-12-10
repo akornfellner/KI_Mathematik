@@ -218,6 +218,170 @@ $w_1 = 0{,}5 + 0{,}1\cdot 2 \cdot (1-0{,}5939)\cdot 0{,}5939\cdot (1-0{,}5939)\c
 Da der Sollwert $t = 1$ größer als die Ausgabe $o \approx 0{,}5939$ ist, muss die Ausgabe steigen. Die Ableitung ist negativ, also wird das Gewicht $w_1$ etwas größer. Rechnet man mit dem neuen Gewicht erneut, liegt $o$ ein kleines Stück näher bei 1.
 :::
 
+---
+
+<!-- Backpropagation als Animation – Quelle: manim-visualisierungen/szenen/backprop.py; nur auf den Folien -->
+
+::: {.content-visible when-format="revealjs"}
+{{< video img/animationen/backprop.mp4 width="1050" height="590" >}}
+
+::: notes
+Die Animation geht das Beispielnetz von vorhin durch, also $\mathbf{x} = (0{,}6;\ 0{,}4)$, die Gewichtsmatrix $\mathbf{W_1}$ und die Ausgabegewichte $0{,}7$ und $-0{,}5$. Zuerst fließen die Werte vorwärts durch das Netz bis zur Ausgabe $o \approx 0{,}524$. Mit dem Sollwert $t = 1$ ergibt sich der Fehler $L = (t-o)^2 \approx 0{,}2265$. Danach läuft der Gradient rückwärts: Die Kettenregel liefert die drei Faktoren $-2(t-o)$, $o(1-o)$ und $h_1$, ihr Produkt ist $\frac{\partial L}{\partial w_1} \approx -0{,}1421$. Mit der Lernrate $\alpha = 0{,}1$ wird $w_1$ von $0{,}7$ auf etwa $0{,}7142$ erhöht – die Ausgabe steigt dadurch auf $0{,}5262$, der Fehler sinkt.
+:::
+:::
+
+## Lernrate ausprobieren {.lernrate}
+
+::: {.content-visible when-format="revealjs"}
+
+```{python}
+ojs_define(farben={
+    "primaer": plotstil.PRIMAER,
+    "sekundaer": plotstil.SEKUNDAER,
+    "text": plotstil.TEXT,
+    "grau": plotstil.GRAU,
+    "hellgrau": plotstil.HELLGRAU,
+    "hintergrund": plotstil.FARBEN.get("background", "#ffffff"),
+})
+```
+
+:::: {.columns}
+
+::: {.column width="47%"}
+
+```{ojs}
+viewof alpha = Inputs.range([0.01, 100], {value: 1, step: 0.01, transform: Math.log, label: "Lernrate α"})
+viewof schritte = Inputs.range([1, 60], {value: 30, step: 1, label: "Schritte"})
+viewof ziel = Inputs.radio(new Map([["0,8", 0.8], ["1", 1]]), {value: 0.8, label: "Ziel t"})
+viewof schritt = Inputs.range([0, schritte], {value: 0, step: 1, label: "Schritt"})
+viewof abspielen = Inputs.button("▶ Abspielen")
+```
+
+```{ojs}
+netz = {
+  const f = farben, a = aktuell;
+  const pX = [[40, 75], [40, 205]], pH = [[215, 75], [215, 205]], pO = [395, 140], r = 22;
+  const dicke = w => Math.min(1.5 + 7 * Math.abs(w), 18);
+  const farbe = w => (w >= 0 ? f.primaer : f.sekundaer);
+  const kanten = [];
+  for (let i = 0; i < 2; i++)
+    for (let j = 0; j < 2; j++) kanten.push({von: pX[j], nach: pH[i], w: a.W[i][j], pos: i === j ? 0.5 : 0.27});
+  for (let i = 0; i < 2; i++) kanten.push({von: pH[i], nach: pO, w: a.w[i], pos: 0.5});
+  const beschriftung = (x, y, text, farbeText = f.text, gewicht = 400) => htl.svg`<text x=${x} y=${y}
+    text-anchor="middle" dominant-baseline="middle" font-size="15" font-weight=${gewicht} fill=${farbeText}
+    stroke=${f.hintergrund} stroke-width="5" paint-order="stroke">${text}</text>`;
+  const knoten = ([x, y], name, fuellung) => htl.svg`<circle cx=${x} cy=${y} r=${r} fill=${fuellung}
+    stroke=${f.hintergrund} stroke-width="3"/><text x=${x} y=${y} text-anchor="middle" dominant-baseline="central"
+    font-size="17" font-style="italic" fill="white">${name}</text>`;
+  return htl.svg`<svg viewBox="0 0 480 280" width="100%" style="font-family: inherit; overflow: visible">
+    ${kanten.map(k => htl.svg`<line x1=${k.von[0]} y1=${k.von[1]} x2=${k.nach[0]} y2=${k.nach[1]}
+      stroke=${farbe(k.w)} stroke-width=${dicke(k.w)} stroke-linecap="round" opacity="0.85"/>`)}
+    ${kanten.map(k => beschriftung(
+      k.von[0] + k.pos * (k.nach[0] - k.von[0]),
+      k.von[1] + k.pos * (k.nach[1] - k.von[1]) + (k.von[1] === k.nach[1] ? (k.von[1] < 140 ? -16 : 18) : 0),
+      fmt(k.w, 2)))}
+    ${knoten(pX[0], "x₁", f.grau)}${knoten(pX[1], "x₂", f.grau)}
+    ${knoten(pH[0], "h₁", f.sekundaer)}${knoten(pH[1], "h₂", f.sekundaer)}${knoten(pO, "o", f.primaer)}
+    ${beschriftung(215, 32, `h₁ = ${fmt(a.h[0], 3)}`)}
+    ${beschriftung(215, 250, `h₂ = ${fmt(a.h[1], 3)}`)}
+    ${beschriftung(395, 92, `o = ${fmt(a.o, 3)}`, f.primaer, 700)}
+    ${beschriftung(395, 188, `t = ${fmt(ziel, 1)}`, f.grau)}
+    ${beschriftung(240, 278, "Kantendicke ∝ |Gewicht| · dunkel = positiv, hell = negativ", f.grau)}
+  </svg>`;
+}
+```
+
+:::
+
+::: {.column width="53%"}
+
+```{ojs}
+Plot.plot({
+  width: 540, height: 255, marginLeft: 60, marginTop: 30, marginBottom: 45,
+  style: {fontSize: "16px", background: "transparent", color: farben.text},
+  x: {label: "Schritt", labelAnchor: "center", labelArrow: "none", labelOffset: 38, domain: [0, schritte]},
+  y: {label: "Fehler L = (t − o)²", domain: [0, Math.max(...verlauf.map(d => d.L)) * 1.08],
+      tickFormat: d => fmt(d, 2), grid: true, ticks: 5},
+  marks: [
+    Plot.ruleX([schritt], {stroke: farben.grau, strokeDasharray: "4 4"}),
+    Plot.line(verlauf, {x: "schritt", y: "L", stroke: farben.primaer, strokeWidth: 3}),
+    Plot.dot([aktuell], {x: "schritt", y: "L", r: 7, fill: farben.sekundaer, stroke: farben.hintergrund})
+  ]
+})
+```
+
+```{ojs}
+Plot.plot({
+  width: 540, height: 215, marginLeft: 60, marginTop: 30, marginBottom: 45,
+  style: {fontSize: "16px", background: "transparent", color: farben.text},
+  x: {label: "Schritt", labelAnchor: "center", labelArrow: "none", labelOffset: 38, domain: [0, schritte]},
+  y: {label: "Ausgabe o", domain: [0.5, 1], tickFormat: d => fmt(d, 1), grid: true, ticks: 5},
+  marks: [
+    Plot.ruleY([ziel], {stroke: farben.grau, strokeDasharray: "6 4", strokeWidth: 2}),
+    Plot.text([ziel], {x: schritte, y: d => d, text: () => "Ziel t", textAnchor: "end", dy: -10,
+                       fill: farben.grau}),
+    Plot.ruleX([schritt], {stroke: farben.grau, strokeDasharray: "4 4"}),
+    Plot.line(verlauf, {x: "schritt", y: "o", stroke: farben.primaer, strokeWidth: 3}),
+    Plot.dot([aktuell], {x: "schritt", y: "o", r: 7, fill: farben.sekundaer, stroke: farben.hintergrund})
+  ]
+})
+```
+
+:::
+
+::::
+
+```{ojs}
+//| output: false
+fmt = (x, n = 2) => x.toFixed(n).replace(".", ",").replace("-", "−")
+// Gradient Descent am Beispielnetz – dieselbe Rechnung wie grafiken.training()
+verlauf = {
+  const s = z => 1 / (1 + Math.exp(-z));
+  const x = [0.6, 0.4];
+  let W = [[0.8, -0.2], [0.4, 0.9]], w = [0.7, -0.5];
+  const daten = [];
+  for (let k = 0; k <= schritte; k++) {
+    const h = W.map(zeile => s(zeile[0] * x[0] + zeile[1] * x[1]));
+    const o = s(w[0] * h[0] + w[1] * h[1]);
+    daten.push({schritt: k, o, L: (ziel - o) ** 2, h, w: [...w], W: W.map(z => [...z])});
+    const d = -2 * (ziel - o) * o * (1 - o);                 // ∂L/∂z am Ausgang
+    const dh = h.map((hi, i) => d * w[i] * hi * (1 - hi));   // zurück in die versteckte Schicht
+    w = w.map((wi, i) => wi - alpha * d * h[i]);
+    W = W.map((zeile, i) => zeile.map((wij, j) => wij - alpha * dh[i] * x[j]));
+  }
+  return daten;
+}
+aktuell = verlauf[Math.min(schritt, schritte)]
+// ▶ Abspielen: Schritt-Regler automatisch durchlaufen lassen
+abspielen_laeuft = {
+  if (abspielen > 0) {
+    const regler = viewof schritt;
+    for (let i = 0; i <= schritte; i++) {
+      regler.value = i;
+      regler.dispatchEvent(new Event("input", {bubbles: true}));
+      await Promises.delay(Math.max(60, 4000 / schritte));
+    }
+  }
+  return abspielen;
+}
+```
+
+:::
+
+::: {.content-visible when-format="typst"}
+Auf den Folien lässt sich das Training des Beispielnetzes interaktiv ausprobieren: Mit Schiebereglern wählt man die Lernrate $\alpha$ und die Anzahl der Schritte, und das Netz zeigt die aktuellen Gewichte als Kantendicke. Die Abbildung zeigt den Verlauf für das Ziel $t = 0{,}8$ bei vier verschiedenen Lernraten.
+
+```{python}
+#| fig-align: center
+#| out-width: 100%
+grafiken.lernrate_verlauf();
+```
+:::
+
+::: notes
+Hier wird das Beispielnetz mit allen sechs Gewichten trainiert, und zwar immer mit derselben Eingabe. Als Ziel ist $t = 0{,}8$ voreingestellt. Mit $t = 1$ könnte die Sigmoid-Ausgabe das Ziel nie überschießen, weil sie immer kleiner als 1 bleibt. Bei kleinen Lernraten wie $\alpha = 0{,}1$ nähert sich die Ausgabe nur sehr langsam dem Ziel. Ab etwa $\alpha \approx 12$ schießt sie im ersten Schritt über das Ziel hinaus und kommt danach wieder zurück. Bei sehr großen Lernraten wie $\alpha = 60$ springt die Ausgabe fast auf 1 und bleibt dort lange hängen: Im flachen Bereich der Sigmoid-Funktion ist die Ableitung $o(1-o)$ fast 0, die Schritte werden winzig. Dass hier so große Lernraten nötig sind, liegt an der Sigmoid-Ableitung, die höchstens $0{,}25$ beträgt – sie bremst jeden Gradienten. In echten Netzen wählt man Lernraten meist zwischen $0{,}0001$ und $0{,}01$.
+:::
+
 ## Moderne Netzarten
 
 - Convolutional Neural Networks (CNNs) — Bildverarbeitung

@@ -584,3 +584,56 @@ def mpl_hintergrund():
 
     farbe = mpl.rcParams["axes.facecolor"]
     return "#191919" if farbe == "none" else farbe
+
+
+def training(alpha, t=0.8, schritte=30):
+    """Gradient Descent am Beispielnetz (x = (0,6; 0,4), W1, w = (0,7; −0,5), Sigmoid, Bias 0).
+
+    Gibt pro Schritt die Ausgabe o und den Fehler L = (t − o)² zurück.
+    Dieselbe Rechnung steckt (in JavaScript) in der interaktiven Folie „Lernrate ausprobieren“.
+    """
+
+    def sigmoid(z):
+        return 1 / (1 + np.exp(-z))
+
+    x = np.array([0.6, 0.4])
+    W = np.array([[0.8, -0.2], [0.4, 0.9]])
+    w = np.array([0.7, -0.5])
+    o_verlauf, l_verlauf = [], []
+    for _ in range(schritte + 1):
+        h = sigmoid(W @ x)
+        o = sigmoid(w @ h)
+        o_verlauf.append(o)
+        l_verlauf.append((t - o) ** 2)
+        d = -2 * (t - o) * o * (1 - o)  # dL/dz am Ausgang
+        dh = d * w * h * (1 - h)  # zurück in die versteckte Schicht (mit den alten w)
+        w = w - alpha * d * h
+        W = W - alpha * np.outer(dh, x)
+    return np.array(o_verlauf), np.array(l_verlauf)
+
+
+def lernrate_verlauf(alphas=(0.1, 5, 20, 60), t=0.8, schritte=30):
+    """Statische Fassung der interaktiven Lernraten-Folie (fürs Handout)."""
+    fig, (ax_o, ax_l) = plt.subplots(1, 2, figsize=(10, 3.8))
+    farben = [GRAU, SEKUNDAER, PRIMAER, TEXT]
+    stile = ["-", "-", "-", "--"]
+    k = np.arange(schritte + 1)
+    for alpha, farbe, stil in zip(alphas, farben, stile):
+        o, l = training(alpha, t, schritte)
+        label = f"$\\alpha = {_komma(alpha, 1 if alpha < 1 else 0)}$".replace(",", "{,}")
+        ax_o.plot(k, o, color=farbe, linestyle=stil, lw=2.2, label=label)
+        ax_l.plot(k, l, color=farbe, linestyle=stil, lw=2.2, label=label)
+
+    ax_o.axhline(t, color=GRAU, lw=1.2, linestyle=":")
+    ax_o.text(schritte, t - 0.015, f"Ziel $t = {_komma(t, 1)}$".replace(",", "{,}"), ha="right", va="top",
+              color=GRAU, fontsize=11)
+    ax_o.set_title("Ausgabe $o$")
+    ax_o.set_ylim(0.5, 1.02)
+    ax_l.set_title("Fehler $L = (t-o)^2$")
+    ax_l.set_ylim(0, None)
+    for ax in (ax_o, ax_l):
+        ax.set_xlabel("Schritt")
+        ax.yaxis.set_major_formatter(lambda v, _: _komma(v, 2))
+    ax_l.legend(loc="upper right", fontsize=11)
+    fig.tight_layout()
+    return fig
