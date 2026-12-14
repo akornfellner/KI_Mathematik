@@ -24,11 +24,11 @@ Ein biologisches Neuron empfängt über die Dendriten Signale von anderen Nerven
 
 ## Künstliches Neuron
 
-![](img/neuron2.png){fig-align="center" width="70%"}
-
-::: quelle
-Quelle: [TU Dresden](https://methpsy.elearning.psych.tu-dresden.de/mediawiki/index.php/Neuronale_Netze)
-:::
+```{python}
+#| fig-align: center
+#| out-width: 70%
+grafiken.neuron();
+```
 
 ## Mathematik im Neuron
 

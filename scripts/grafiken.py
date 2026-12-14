@@ -66,6 +66,44 @@ def netz_ausschnitt(zahlen: bool = False):
     return fig
 
 
+def neuron():
+    """Künstliches Neuron: Eingänge, Gewichte, Summe mit Bias, Aktivierungsfunktion, Ausgabe."""
+    fig, ax = plt.subplots(figsize=(7.5, 4.2))
+    summe, akt = (3.0, 0.0), (5.4, 0.0)
+
+    for y, name, gewicht in [(1.8, "$x_1$", "$w_1$"), (0.7, "$x_2$", "$w_2$"), (-1.8, "$x_n$", "$w_n$")]:
+        _pfeil(ax, (0, y), summe, r=0.36)
+        _knoten(ax, 0, y, name, farbe=SEKUNDAER, r=0.36, groesse=14)
+        ax.text(1.35, y * 0.55 + (0.3 if y > 0 else -0.3), gewicht, ha="center", va="center", fontsize=15)
+    ax.text(0, -0.55, r"$\vdots$", ha="center", va="center", fontsize=18)
+    ax.text(1.25, -0.3, r"$\vdots$", ha="center", va="center", fontsize=16)
+
+    _knoten(ax, *summe, r"$\Sigma$", r=0.42, groesse=18)
+    _pfeil(ax, (summe[0], -1.95), (summe[0], -0.42), r=0)
+    ax.text(summe[0], -2.1, "Bias $b$", ha="center", va="top", fontsize=14)
+
+    _pfeil(ax, (summe[0] + 0.42, 0), (akt[0] - 0.45, 0), r=0)
+    ax.text((summe[0] + akt[0]) / 2, 0.22, "$z$", ha="center", va="bottom", fontsize=15)
+    ax.add_patch(
+        FancyBboxPatch(
+            (akt[0] - 0.45, -0.45), 0.9, 0.9,
+            boxstyle="round,pad=0,rounding_size=0.12",
+            facecolor=PRIMAER, edgecolor="white", linewidth=2, zorder=3,
+        )
+    )
+    ax.text(*akt, r"$\sigma$", ha="center", va="center", fontsize=19, color="white", zorder=4)
+    ax.text(akt[0], -0.65, "Aktivierung", ha="center", va="top", fontsize=12, color=GRAU)
+
+    _pfeil(ax, (akt[0] + 0.45, 0), (7.2, 0), r=0)
+    ax.text(7.35, 0, "Output", ha="left", va="center", fontsize=15)
+
+    ax.set_xlim(-0.6, 8.6)
+    ax.set_ylim(-2.7, 2.4)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    return fig
+
+
 def wortvektoren():
     """Vereinfachte 2D-Darstellung: König − Mann + Frau ≈ Königin."""
     punkte = {

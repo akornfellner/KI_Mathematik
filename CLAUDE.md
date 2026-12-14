@@ -24,7 +24,7 @@ Kapitel 5 beschreibt aktuelle Werkzeuge (Claude Code, Codex, …) – vor Änder
 - `filter/praesentation.lua` – Titelfolie, Handout-Titelseite, Kopfzeile, Inhaltsverzeichnis (aus `vortrag:` + Brand)
 - `filter/handout.lua` – Anpassungen nur fürs PDF (siehe unten)
 - `theme/slides.scss` – Folien-Styles · `theme/handout.typ` – PDF-Styles
-- `scripts/plotstil.py` – matplotlib-Stil und Farben aus dem Design · `scripts/grafiken.py` – Grafiken dieser Präsentation (Netz-Ausschnitt, Wortvektoren, Attention-Gewichte, Ausgabematrix, Zufallsskala, Agent-Schleife)
+- `scripts/plotstil.py` – matplotlib-Stil und Farben aus dem Design · `scripts/grafiken.py` – Grafiken dieser Präsentation (Neuron, Netz-Ausschnitt, Wortvektoren, Attention-Gewichte, Ausgabematrix, Zufallsskala, Agent-Schleife)
 - `img/` – Bilder · `.github/workflows/build.yml` – Deployment auf GitHub Pages
 - `img/animationen/` – fertige Manim-Videos. Sie entstehen im eigenen Repo `~/Dokumente/manim-visualisierungen` und werden hierher kopiert (eingecheckt). Videofolien stehen nur auf den Folien (`when-format="revealjs"`, Notizen im selben Block), im Handout fehlen sie.
 
